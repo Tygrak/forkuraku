@@ -20,6 +20,8 @@ export type QuickStartPreset = {
     conditions: BestComboCondition[];
     pinkPreset: PinkPresetKey;
     skillSparkStyle: SkillSparkStyle;
+    /** Direct-parent pink aptitude keys allowed in the combo search. Empty means any. */
+    directPinkKeys: number[];
 };
 
 export type QuickStartRequest = {

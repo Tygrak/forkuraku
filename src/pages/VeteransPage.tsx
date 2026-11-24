@@ -138,6 +138,7 @@ export default function VeteransPage() {
     const [sparkDisplayMode, setSparkDisplayMode] = useState<SparkDisplayMode>("separate");
     const [nameSearch, setNameSearch] = useState("");
     const [parentCharaIds, setParentCharaIds] = useState<number[]>([]);
+    const [moeParentCardIds, setMoeParentCardIds] = useState<number[]>([]);
     const [affinityCharaId, setAffinityCharaId] = useState<number | null>(null);
     const [customScoringConfig, setCustomScoringConfig] = useState(loadCustomScoringConfig);
 
@@ -175,13 +176,13 @@ export default function VeteransPage() {
         style: customScoringConfig.skillSparkStyle,
         weights: customScoringConfig.skillSparkWeights[customScoringConfig.skillSparkStyle],
         pinkPreset: customScoringConfig.pinkPreset,
-        characters: [...parentCharaIds].sort((a, b) => a - b),
+        parentCards: [...moeParentCardIds].sort((a, b) => a - b),
         filters: umaMoeSearchFilters,
     }), [
         customScoringConfig.skillSparkStyle,
         customScoringConfig.skillSparkWeights,
         customScoringConfig.pinkPreset,
-        parentCharaIds,
+        moeParentCardIds,
         umaMoeSearchFilters,
     ]);
 
@@ -252,7 +253,7 @@ export default function VeteransPage() {
         const signature = moeSearchSignature;
 
         try {
-            const result = await searchUmaMoeVeterans(customScoringConfig, parentCharaIds, umaMoeSearchFilters, page, umaMoeApiKey);
+            const result = await searchUmaMoeVeterans(customScoringConfig, moeParentCardIds, umaMoeSearchFilters, page, umaMoeApiKey);
             setMoeVeterans(current => {
                 if (!append) return result.veterans;
 
@@ -295,7 +296,7 @@ export default function VeteransPage() {
 
     const runQuickStartMoeSearches = async (
         request: QuickStartRequest,
-        moeParentIds: number[],
+        moeParentCardIds: number[],
         filters: UmaMoeSearchFilters,
     ) => {
         setMoeVeterans([]);
@@ -314,7 +315,7 @@ export default function VeteransPage() {
             style: request.scoring.skillSparkStyle,
             weights: request.scoring.skillSparkWeights[request.scoring.skillSparkStyle],
             pinkPreset: request.scoring.pinkPreset,
-            characters: [...moeParentIds].sort((a, b) => a - b),
+            parentCards: [...moeParentCardIds].sort((a, b) => a - b),
             filters,
         });
 
@@ -336,7 +337,7 @@ export default function VeteransPage() {
             while (page < 3 && page < totalPages) {
                 const result = await searchUmaMoeVeterans(
                     request.scoring,
-                    moeParentIds,
+                    moeParentCardIds,
                     filters,
                     page,
                     umaMoeApiKey,
@@ -394,11 +395,12 @@ export default function VeteransPage() {
             return;
         }
 
-        // Forced parent entries are card (costume) IDs; uma.moe filters by character.
-        const moeParentIds = Array.from(new Set([
+        // Forced parent entries are card (costume) IDs, which map directly to
+        // uma.moe's main_parent_id filter.
+        const moeParentCardIds = Array.from(new Set([
             ...request.preset.forcedParent1,
             ...request.preset.forcedParent2,
-        ].map(cardId => Math.floor(cardId / 100)))).sort((a, b) => a - b);
+        ])).sort((a, b) => a - b);
 
         const mergedFilters: UmaMoeSearchFilters = {
             ...umaMoeSearchFilters,
@@ -408,9 +410,9 @@ export default function VeteransPage() {
             ],
         };
 
-        setParentCharaIds(moeParentIds);
+        setMoeParentCardIds(moeParentCardIds);
         setAptitudeFilters(mergedFilters.aptitude);
-        void runQuickStartMoeSearches(request, moeParentIds, mergedFilters);
+        void runQuickStartMoeSearches(request, moeParentCardIds, mergedFilters);
     };
 
     const handleAddFilter = (stateKey: string, filter: BaseFilter) => {
@@ -646,8 +648,8 @@ export default function VeteransPage() {
                     moeCanLoadMore={moeCanLoadMore}
                     onSearchMoe={handleBestComboMoeSearch}
                     moeFilters={umaMoeSearchFilters}
-                    parentCharaIds={parentCharaIds}
-                    onParentCharaIdsChange={setParentCharaIds}
+                    moeParentCardIds={moeParentCardIds}
+                    onMoeParentCardIdsChange={setMoeParentCardIds}
                     onAddFilter={handleAddFilter}
                     onRemoveFilter={handleRemoveFilter}
                     onClearFilters={handleClearAllFilters}
@@ -674,8 +676,8 @@ export default function VeteransPage() {
                                     : customScoringConfig.pinkPreset.replace("-", " ")}
                             </span>
                             <span>
-                                Characters: {parentCharaIds.length > 0
-                                    ? `${parentCharaIds.length} selected`
+                                Costumes: {moeParentCardIds.length > 0
+                                    ? `${moeParentCardIds.length} selected`
                                     : "All"}
                             </span>
                             <span>
@@ -685,9 +687,12 @@ export default function VeteransPage() {
                         <div className="vet-moe-search-characters">
                             <ParentCharacterFilter
                                 veterans={veterans}
-                                selected={parentCharaIds}
-                                onChange={setParentCharaIds}
+                                selected={moeParentCardIds}
+                                onChange={setMoeParentCardIds}
                                 includeAllCharacters
+                                selectionMode="card"
+                                label="Parent character"
+                                title="Select uma.moe parent character costumes"
                             />
                         </div>
                     </div>

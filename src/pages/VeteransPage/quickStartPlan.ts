@@ -24,6 +24,21 @@ const STYLE_APTITUDE_KEY: Record<SkillSparkStyle, number> = {
 const factorSlotsForStars = (stars: number): number =>
     stars <= 0 ? 0 : Math.min(4, Math.ceil(stars / 3));
 
+export const getQuickStartDirectPinkKeys = (
+    pinkPreset: PinkPresetKey,
+    autoStyleSparks: boolean,
+    skillSparkStyle: SkillSparkStyle,
+): number[] => {
+    const preset = PINK_PRESETS.find(item => item.key === pinkPreset);
+    if (!preset) return [];
+
+    const keys = [Number(preset.surfaceKey), Number(preset.distanceKey)];
+    if (autoStyleSparks) {
+        keys.push(STYLE_APTITUDE_KEY[skillSparkStyle]);
+    }
+    return keys;
+};
+
 export type QuickStartAptitudePlan = {
     aptitudeKey: number;
     option: AptitudeOption;
@@ -106,6 +121,7 @@ export const buildQuickStartPlan = (
     targetCardId: number | null,
     pinkPreset: PinkPresetKey,
     skillSparkStyle: SkillSparkStyle,
+    autoStyleSparks = true,
 ): QuickStartPlan | null => {
     if (targetCardId === null) return null;
 
@@ -120,8 +136,9 @@ export const buildQuickStartPlan = (
     const styleBase = getAptitudeBase(targetCardId, styleKey);
     if (!surfaceBase || !distanceBase) return null;
 
-    // Add the chosen running style only when it starts below A.
-    const includeStyle = !!styleBase && styleBase.maxGradeUps > 0;
+    // Add the chosen running style only when auto-selection is enabled and it
+    // starts below A.
+    const includeStyle = autoStyleSparks && !!styleBase && styleBase.maxGradeUps > 0;
     const aptitudes: AptitudeBase[] = includeStyle
         ? [surfaceBase, distanceBase, styleBase]
         : [surfaceBase, distanceBase];

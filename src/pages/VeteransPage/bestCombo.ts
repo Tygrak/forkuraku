@@ -54,6 +54,8 @@ const APTITUDE_GRADE_INDEX = new Map<AptitudeGrade, number>(
 );
 const APTITUDE_A_GRADE_INDEX = APTITUDE_GRADE_INDEX.get("A")!;
 const APTITUDE_S_GRADE_INDEX = APTITUDE_GRADE_INDEX.get("S")!;
+const APTITUDE_B_GRADE_INDEX = APTITUDE_GRADE_INDEX.get("B")!;
+const GP_OPTIMIZE_APTITUDE_KEYS = [12, 32, 33] as const; // Dirt, Mile, Medium
 
 export const getAptitudeGradeIndex = (grade: AptitudeGrade | null | undefined): number | null =>
     grade ? APTITUDE_GRADE_INDEX.get(grade) ?? null : null;
@@ -114,6 +116,12 @@ export type VeteranAptitudeData = {
     totals: Map<number, AptitudeTotals>;
     entriesByAptitude: Map<number, AptitudeSparkEntry[]>;
     allFactors: FactorItem[];
+    /** Pink aptitude keys owned directly by this veteran, not its grandparents. */
+    directPinkKeys: Set<number>;
+    /** Direct pink star totals keyed by aptitude. */
+    directPinkStars: Map<number, number>;
+    /** Pink star totals from this veteran's parents (gp1/gp2) keyed by aptitude. */
+    grandparentPinkStars: Map<number, number>;
 };
 
 export type ExpectedSpark = {
@@ -143,6 +151,7 @@ export type BestComboScoreWeights = {
     stat: number;
     parentSkill: number;
     parentPink: number;
+    gpAptitude: number;
 };
 
 export const DEFAULT_BEST_COMBO_SCORE_WEIGHTS: BestComboScoreWeights = {
@@ -151,6 +160,7 @@ export const DEFAULT_BEST_COMBO_SCORE_WEIGHTS: BestComboScoreWeights = {
     stat: 1,
     parentSkill: 0.5,
     parentPink: 1,
+    gpAptitude: 300,
 };
 
 export type StatKey = "speed" | "stamina" | "power" | "guts" | "wit";
@@ -196,6 +206,20 @@ export type GpSkillChance = {
     contribution: number;
 };
 
+export type GpAptitudeSparkProgress = {
+    aptitudeKey: number;
+    label: string;
+    shortLabel: string;
+    color: string;
+    baseGrade: AptitudeGrade;
+    startingGrade: AptitudeGrade | null;
+    stars: number;
+    requiredStars: number | null;
+    gradeUps: number;
+    shortfall: number;
+    complete: boolean;
+};
+
 export type BestComboConditionMetric = "stars" | "sparks";
 
 export type BestComboCondition = {
@@ -232,6 +256,8 @@ export type BestComboResult = {
     gpSkills: GpSkillChance[];
     gpSkillScore: number;
     gpPinkScore: number;
+    gpAptitudeProgress: GpAptitudeSparkProgress[];
+    gpAptitudeScore: number;
     firstTree: Record<AptitudeSourceSlot, number>;
     secondTree: Record<AptitudeSourceSlot, number>;
 };
@@ -245,6 +271,9 @@ export type BestComboEvaluation = {
 export const buildVeteranAptitudeData = (veteran: Veteran): VeteranAptitudeData => {
     const totals = new Map<number, AptitudeTotals>();
     const entriesByAptitude = new Map<number, AptitudeSparkEntry[]>();
+    const directPinkKeys = new Set<number>();
+    const directPinkStars = new Map<number, number>();
+    const grandparentPinkStars = new Map<number, number>();
     const allFactors = aggregateFactors(veteran);
 
     for (const factor of allFactors) {
@@ -268,9 +297,92 @@ export const buildVeteranAptitudeData = (veteran: Veteran): VeteranAptitudeData 
         total.stars += factor.level;
         total.sparks += 1;
         totals.set(aptitudeKey, total);
+
+        if (factor.sourceSlot === "self") {
+            directPinkKeys.add(aptitudeKey);
+            directPinkStars.set(aptitudeKey, (directPinkStars.get(aptitudeKey) ?? 0) + factor.level);
+        } else {
+            grandparentPinkStars.set(
+                aptitudeKey,
+                (grandparentPinkStars.get(aptitudeKey) ?? 0) + factor.level,
+            );
+        }
     }
 
-    return { totals, entriesByAptitude, allFactors };
+    return {
+        totals,
+        entriesByAptitude,
+        allFactors,
+        directPinkKeys,
+        directPinkStars,
+        grandparentPinkStars,
+    };
+};
+
+const STARS_FOR_GRADE_UPS = [0, 1, 4, 7, 10] as const;
+
+const getStarsForGradeUps = (gradeUps: number): number | null => {
+    if (gradeUps <= 0) return 0;
+    return STARS_FOR_GRADE_UPS[gradeUps] ?? null;
+};
+
+export const getGpAptitudeSparkProgress = (
+    first: VeteranAptitudeData,
+    second: VeteranAptitudeData,
+    targetCardId: number | null,
+): GpAptitudeSparkProgress[] => {
+    if (targetCardId === null) return [];
+
+    const baseAptitudes = getCardBaseAptitudes(targetCardId);
+    if (!baseAptitudes) return [];
+
+    const progress: GpAptitudeSparkProgress[] = [];
+
+    for (const aptitudeKey of GP_OPTIMIZE_APTITUDE_KEYS) {
+        const option = getAptitudeOption(aptitudeKey);
+        const aptitudeIndex = APTITUDE_INDEX_BY_KEY.get(aptitudeKey);
+        if (!option || aptitudeIndex === undefined) continue;
+
+        const baseGrade = baseAptitudes[aptitudeIndex] ?? null;
+        const baseIndex = getAptitudeGradeIndex(baseGrade);
+        if (baseIndex === null || baseIndex >= APTITUDE_B_GRADE_INDEX) continue;
+
+        const stars = (first.grandparentPinkStars.get(aptitudeKey) ?? 0)
+            + (second.grandparentPinkStars.get(aptitudeKey) ?? 0);
+        const startingGrade = getStartingAptitudeGrade(baseGrade, stars);
+        const startingIndex = getAptitudeGradeIndex(startingGrade) ?? baseIndex;
+        const gradeUpsNeeded = APTITUDE_B_GRADE_INDEX - baseIndex;
+
+        progress.push({
+            aptitudeKey,
+            label: option.label,
+            shortLabel: option.shortLabel,
+            color: option.color,
+            baseGrade,
+            startingGrade,
+            stars,
+            requiredStars: getStarsForGradeUps(gradeUpsNeeded),
+            gradeUps: Math.min(getStarGradeUps(stars), gradeUpsNeeded),
+            shortfall: Math.max(0, APTITUDE_B_GRADE_INDEX - startingIndex),
+            complete: startingIndex >= APTITUDE_B_GRADE_INDEX,
+        });
+    }
+
+    return progress;
+};
+
+const getGpAptitudeOptimizationScore = (
+    progress: GpAptitudeSparkProgress[],
+    maxPoints: number,
+): number => {
+    if (progress.length === 0) return 0;
+
+    const totalRatio = progress.reduce((score, entry) => {
+        const needed = entry.gradeUps + entry.shortfall;
+        return score + (needed > 0 ? entry.gradeUps / needed : 0);
+    }, 0);
+
+    return (totalRatio / progress.length) * maxPoints;
 };
 
 export const getSparkInheritanceBreakdown = (
@@ -810,6 +922,8 @@ export const evaluateBestCombos = (
     scoreWeights: BestComboScoreWeights = DEFAULT_BEST_COMBO_SCORE_WEIGHTS,
     pairFilter?: (first: Veteran, second: Veteran) => boolean,
     mode: BestComboMode = "target",
+    allowedDirectPinkKeys: number[] | null = null,
+    optimizeGpSparks = false,
 ): BestComboEvaluation => {
     const dataMap = dataByVeteran ?? new Map(veterans.map(veteran => [veteran, buildVeteranAptitudeData(veteran)]));
     const soloAffinity = new Map<Veteran, number>();
@@ -826,6 +940,15 @@ export const evaluateBestCombos = (
     let evaluatedCount = 0;
     const requiredParent1 = new Set(requiredParent1CardIds ?? []);
     const requiredParent2 = new Set(requiredParent2CardIds ?? []);
+    const allowedDirectPink = new Set(allowedDirectPinkKeys ?? []);
+    const passesDirectPinkFilter = (data: VeteranAptitudeData): boolean => {
+        if (allowedDirectPink.size === 0) return true;
+
+        for (const key of data.directPinkKeys) {
+            if (!allowedDirectPink.has(key)) return false;
+        }
+        return true;
+    };
     const targetName = UMDatabaseWrapper.charas[targetCharaId]?.name;
     const targetBaseAptitudes = targetCardId !== null
         ? getCardBaseAptitudes(targetCardId)
@@ -871,6 +994,8 @@ export const evaluateBestCombos = (
             const reverseMatch = (requiredParent1.size === 0 || requiredParent1.has(parent2.card_id))
                 && (requiredParent2.size === 0 || requiredParent2.has(parent1.card_id));
             if (!forwardMatch && !reverseMatch) continue;
+
+            if (!passesDirectPinkFilter(first) || !passesDirectPinkFilter(second)) continue;
 
             evaluatedCount++;
 
@@ -946,6 +1071,12 @@ export const evaluateBestCombos = (
             let gpSkills: GpSkillChance[] = [];
             let gpSkillScore = 0;
             let gpPinkScore = 0;
+            const gpAptitudeProgress = mode === "gp"
+                ? getGpAptitudeSparkProgress(first, second, targetCardId)
+                : [];
+            const gpAptitudeScore = mode === "gp" && optimizeGpSparks
+                ? getGpAptitudeOptimizationScore(gpAptitudeProgress, scoreWeights.gpAptitude)
+                : 0;
             const scoreBreakdown = scoringConfig
                 ? mode === "gp"
                     ? (() => {
@@ -963,9 +1094,9 @@ export const evaluateBestCombos = (
                         gpPinkScore = gpScore.pinkScore;
                         return {
                             sTargets: 0,
-                            sparks: gpScore.skillScore + gpScore.pinkScore,
+                            sparks: gpScore.skillScore + gpScore.pinkScore + gpAptitudeScore,
                             stats: 0,
-                            total: gpScore.score,
+                            total: gpScore.score + gpAptitudeScore,
                             statGains: createStatGains(),
                             statSources: createStatSources(),
                         };
@@ -1005,6 +1136,8 @@ export const evaluateBestCombos = (
                 gpSkills,
                 gpSkillScore,
                 gpPinkScore,
+                gpAptitudeProgress,
+                gpAptitudeScore,
                 firstTree,
                 secondTree,
             });

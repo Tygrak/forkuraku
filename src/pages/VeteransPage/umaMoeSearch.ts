@@ -236,17 +236,6 @@ const getPreferredWhiteSparks = (
         .sort((a, b) => b.priority - a.priority);
 };
 
-const getParentCardIds = (characterIds: number[]): number[] => {
-    if (characterIds.length === 0) return [];
-
-    const selectedCharacters = new Set(characterIds);
-    return Object.values(UMDatabaseWrapper.cards)
-        .map(card => card.id)
-        .filter((cardId): cardId is number =>
-            Number.isFinite(cardId) && selectedCharacters.has(Math.floor(Number(cardId) / 100))
-        );
-};
-
 const getPresetDistancePinkSparks = (config: CustomScoringConfig): number[] => {
     if (config.pinkPreset === "custom") return [];
 
@@ -261,7 +250,7 @@ const getPresetDistancePinkSparks = (config: CustomScoringConfig): number[] => {
 
 export const buildUmaMoeSearchParams = (
     config: CustomScoringConfig,
-    parentCharaIds: number[],
+    parentCardIds: number[],
     filters: UmaMoeSearchFilters,
     page = 0,
 ): URLSearchParams => {
@@ -271,7 +260,6 @@ export const buildUmaMoeSearchParams = (
     params.set("limit", "100");
     params.set("max_follower_num", "999");
 
-    const parentCardIds = getParentCardIds(parentCharaIds);
     if (parentCardIds.length > 0) {
         params.set("main_parent_id", parentCardIds.join(","));
     }
@@ -301,7 +289,7 @@ export const buildUmaMoeSearchParams = (
 
 export const searchUmaMoeVeterans = async (
     config: CustomScoringConfig,
-    parentCharaIds: number[],
+    parentCardIds: number[],
     filters: UmaMoeSearchFilters,
     page = 0,
     apiKey = "",
@@ -311,7 +299,7 @@ export const searchUmaMoeVeterans = async (
         throw new Error("Missing uma.moe API key. Add it in the Settings tab.");
     }
 
-    const params = buildUmaMoeSearchParams(config, parentCharaIds, filters, page);
+    const params = buildUmaMoeSearchParams(config, parentCardIds, filters, page);
     const response = await fetch(`${UMA_MOE_API_BASE}/api/v3/search?${params.toString()}`, {
         headers: {
             "X-API-Key": trimmedApiKey,

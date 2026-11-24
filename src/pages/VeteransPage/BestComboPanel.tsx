@@ -6,6 +6,7 @@ import CustomScoringPanel from "./CustomScoringPanel";
 import FilterToolbar from "./FilterToolbar";
 import ActiveFiltersList from "./ActiveFiltersList";
 import ParentCharacterFilter from "./ParentCharacterFilter";
+import PinkSparkSelector from "./PinkSparkSelector";
 import { LAST_TARGET_UMA_KEY, loadLastTargetUma } from "./targetOptions";
 import TargetUmaPicker from "./TargetUmaPicker";
 import type { QuickStartPreset } from "./quickStart";
@@ -52,8 +53,8 @@ type Props = {
         races: BaseFilter[];
         skills: BaseFilter[];
     };
-    parentCharaIds: number[];
-    onParentCharaIdsChange: (characterIds: number[]) => void;
+    moeParentCardIds: number[];
+    onMoeParentCardIdsChange: (cardIds: number[]) => void;
     onAddFilter: (stateKey: string, filter: BaseFilter) => void;
     onRemoveFilter: (stateKey: string, filterId: string) => void;
     onClearFilters: () => void;
@@ -85,6 +86,7 @@ const loadScoreWeights = (): BestComboScoreWeights => {
             stat: normalizeScoreWeight(parsed.stat, DEFAULT_BEST_COMBO_SCORE_WEIGHTS.stat),
             parentSkill: normalizeScoreWeight(parsed.parentSkill, DEFAULT_BEST_COMBO_SCORE_WEIGHTS.parentSkill),
             parentPink: normalizeScoreWeight(parsed.parentPink, DEFAULT_BEST_COMBO_SCORE_WEIGHTS.parentPink),
+            gpAptitude: normalizeScoreWeight(parsed.gpAptitude, DEFAULT_BEST_COMBO_SCORE_WEIGHTS.gpAptitude),
         };
     } catch {
         return { ...DEFAULT_BEST_COMBO_SCORE_WEIGHTS };
@@ -385,8 +387,8 @@ const BestComboPanel = ({
     moeCanLoadMore,
     onSearchMoe,
     moeFilters,
-    parentCharaIds,
-    onParentCharaIdsChange,
+    moeParentCardIds,
+    onMoeParentCardIdsChange,
     onAddFilter,
     onRemoveFilter,
     onClearFilters,
@@ -404,6 +406,8 @@ const BestComboPanel = ({
     const [rankMode, setRankMode] = useState<RankMode>("score");
     const [requiredParent1CardIds, setRequiredParent1CardIds] = useState<number[]>([]);
     const [requiredParent2CardIds, setRequiredParent2CardIds] = useState<number[]>([]);
+    const [allowedDirectPinkKeys, setAllowedDirectPinkKeys] = useState<number[]>([]);
+    const [optimizeGpSparks, setOptimizeGpSparks] = useState(true);
     const [includeMoeParents, setIncludeMoeParents] = useState(false);
     const [openMoeFilter, setOpenMoeFilter] = useState<string | null>(null);
     const [scoreWeights, setScoreWeights] = useState<BestComboScoreWeights>(loadScoreWeights);
@@ -417,6 +421,7 @@ const BestComboPanel = ({
         setTargetCardId(initialPreset.targetCardId);
         setRequiredParent1CardIds(initialPreset.forcedParent1);
         setRequiredParent2CardIds(initialPreset.forcedParent2);
+        setAllowedDirectPinkKeys(initialPreset.directPinkKeys);
         setIncludeMoeParents(initialPreset.useUmaMoe);
         setSAptitudeKeys(initialPreset.sAptitudeKeys);
         setConditions(initialPreset.conditions);
@@ -533,6 +538,8 @@ const BestComboPanel = ({
                 ? (first, second) => !(moeVeteranSet.has(first) && moeVeteranSet.has(second))
                 : undefined,
             mode,
+            isGpMode ? allowedDirectPinkKeys : null,
+            optimizeGpSparks,
         );
     }, [
         evaluationVeterans,
@@ -549,6 +556,8 @@ const BestComboPanel = ({
         moeVeteranSet,
         isGpMode,
         mode,
+        allowedDirectPinkKeys,
+        optimizeGpSparks,
     ]);
 
     const rankedResults = useMemo(() => {
@@ -696,7 +705,9 @@ const BestComboPanel = ({
                         <p className="vet-best-combo-description">
                             Find the pair with the best chance to inherit and spawn desired skill sparks on the
                             resulting GP. Spawn chance uses base rate × 1.1^N, where N is the number of lineage
-                            members with that skill spark.
+                            members with that skill spark. Optimize GP sparks also rewards Dirt, Mile, and
+                            Medium pinks on the selected parents' own parents when a target aptitude starts
+                            below B.
                         </p>
                     )}
                 </div>
@@ -798,6 +809,32 @@ const BestComboPanel = ({
                         </div>
                     </div>
 
+                    {isGpMode && (
+                        <div className="best-combo-direct-pinks">
+                            <div className="best-combo-parent-requirements-header">
+                                <div>
+                                    <span className="best-combo-label">Direct parent pink sparks allowed</span>
+                                </div>
+                                <Button
+                                    size="sm"
+                                    variant="outline-secondary"
+                                    disabled={allowedDirectPinkKeys.length === 0}
+                                    onClick={() => setAllowedDirectPinkKeys([])}
+                                >
+                                    Allow any
+                                </Button>
+                            </div>
+                            <PinkSparkSelector
+                                selected={allowedDirectPinkKeys}
+                                onChange={setAllowedDirectPinkKeys}
+                            />
+                            <p className="best-combo-hint">
+                                Only each parent's own pink sparks are checked, not its grandparents. With
+                                nothing selected, any pink spark is allowed.
+                            </p>
+                        </div>
+                    )}
+
                     <div className="best-combo-moe-section">
                         <div className="best-combo-moe-header">
                             <Form.Check
@@ -849,9 +886,12 @@ const BestComboPanel = ({
                                     <span className="best-combo-label">Parent characters</span>
                                     <ParentCharacterFilter
                                         veterans={veterans}
-                                        selected={parentCharaIds}
-                                        onChange={onParentCharaIdsChange}
+                                        selected={moeParentCardIds}
+                                        onChange={onMoeParentCardIdsChange}
                                         includeAllCharacters
+                                        selectionMode="card"
+                                        label="Parent characters"
+                                        title="Select uma.moe parent character costumes"
                                     />
                                 </div>
                                 <div className="best-combo-moe-settings-block">
@@ -910,6 +950,22 @@ const BestComboPanel = ({
                         />
                     </div>
 
+                    {isGpMode && (
+                        <div className="best-combo-gp-optimize">
+                            <Form.Check
+                                type="switch"
+                                id="best-combo-optimize-gp-sparks"
+                                label="Optimize GP sparks (Dirt / Mile / Medium toward B)"
+                                checked={optimizeGpSparks}
+                                onChange={event => setOptimizeGpSparks(event.target.checked)}
+                            />
+                            <p className="best-combo-hint">
+                                Adds score for Dirt, Mile, and Medium pink sparks owned by the selected
+                                GGPs when the target uma starts below B.
+                            </p>
+                        </div>
+                    )}
+
                     <div className="best-combo-score-weights">
                         {!isGpMode && (
                             <label className="best-combo-weight">
@@ -963,6 +1019,18 @@ const BestComboPanel = ({
                                         value={scoreWeights.parentPink}
                                         title="Multiplier on the custom score of pink sparks owned by the selected parents themselves."
                                         onChange={event => updateScoreWeight("parentPink", event.target.value)}
+                                    />
+                                </label>
+                                <label className="best-combo-weight">
+                                    <span>GP aptitude max</span>
+                                    <Form.Control
+                                        size="sm"
+                                        type="number"
+                                        min={0}
+                                        step="10"
+                                        value={scoreWeights.gpAptitude}
+                                        title="Maximum total points from the Dirt/Mile/Medium GP spark optimizer. Default is 300; 0 disables its score effect."
+                                        onChange={event => updateScoreWeight("gpAptitude", event.target.value)}
                                     />
                                 </label>
                             </>
@@ -1121,7 +1189,7 @@ const BestComboPanel = ({
                                     </p>
                                 </div>
                                 {isGpMode ? (
-                                    <span className="best-combo-sort-label">Sorted by GP skill score</span>
+                                    <span className="best-combo-sort-label">Sorted by GP score</span>
                                 ) : (
                                     <div className="best-combo-results-actions">
                                         <span className="best-combo-sort-label">Rank by</span>
@@ -1224,6 +1292,36 @@ const BestComboPanel = ({
                                                             </>
                                                         )}
                                                     </div>
+                                                    {isGpMode && result.gpAptitudeProgress.length > 0 && (
+                                                        <div className="best-combo-gp-aptitude-progress">
+                                                            <span className="best-combo-gp-aptitude-label">
+                                                                Grandparent pinks
+                                                            </span>
+                                                            {result.gpAptitudeProgress.map(entry => (
+                                                                <span
+                                                                    className={`best-combo-gp-aptitude${entry.complete ? " complete" : ""}`}
+                                                                    key={entry.aptitudeKey}
+                                                                    title={
+                                                                        entry.requiredStars !== null
+                                                                            ? `${entry.stars}★ grandparent ${entry.label} pinks; ${entry.requiredStars}★ needed to reach B`
+                                                                            : `${entry.stars}★ grandparent ${entry.label} pinks; B is out of reach from a ${entry.baseGrade} base`
+                                                                    }
+                                                                >
+                                                                    <span style={{ color: entry.color }}>
+                                                                        {entry.shortLabel}
+                                                                    </span>
+                                                                    {` ${entry.baseGrade} → ${entry.startingGrade ?? "?"}`}
+                                                                    <span className="best-combo-gp-aptitude-stars">
+                                                                        {entry.complete
+                                                                            ? "B reached"
+                                                                            : entry.requiredStars !== null
+                                                                                ? `${entry.stars}/${entry.requiredStars}★`
+                                                                                : `${entry.stars}★ max`}
+                                                                    </span>
+                                                                </span>
+                                                            ))}
+                                                        </div>
+                                                    )}
                                                 </div>
 
                                                 <div className="best-combo-chances">
@@ -1231,7 +1329,7 @@ const BestComboPanel = ({
                                                         <>
                                                             <div
                                                                 className="best-combo-chance-row best-combo-chance-row--score"
-                                                                title="Σ skill value × inherit chance × spawn chance × parent bonus + parent pink score"
+                                                                title="Σ skill value × inherit chance × spawn chance × parent bonus + parent pink score + GP aptitude spark bonus"
                                                             >
                                                                 <span className="best-combo-chance-label">GP score</span>
                                                                 <strong className="best-combo-chance-value">
@@ -1241,6 +1339,9 @@ const BestComboPanel = ({
                                                             <div className="best-combo-score-parts">
                                                                 <span>Skills {result.gpSkillScore.toFixed(1)}</span>
                                                                 <span>Pinks {result.gpPinkScore.toFixed(1)}</span>
+                                                                {result.gpAptitudeScore > 0 && (
+                                                                    <span>Aptitudes {result.gpAptitudeScore.toFixed(1)}</span>
+                                                                )}
                                                             </div>
                                                         </>
                                                     ) : (

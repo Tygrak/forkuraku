@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Alert, Button, ButtonGroup, Form } from "react-bootstrap";
 import { getAptitudeOption } from "./bestCombo";
 import {
@@ -7,13 +7,19 @@ import {
     createPinkPresetMultipliers,
 } from "./customScoring";
 import ParentCharacterFilter from "./ParentCharacterFilter";
+import PinkSparkSelector from "./PinkSparkSelector";
 import TargetUmaPicker from "./TargetUmaPicker";
-import { buildQuickStartPlan } from "./quickStartPlan";
+import { buildQuickStartPlan, getQuickStartDirectPinkKeys } from "./quickStartPlan";
 import {
     nextQuickStartPresetId,
     QuickStartMode,
     QuickStartRequest,
 } from "./quickStart";
+import {
+    loadQuickStartState,
+    QuickStartRememberedState,
+    saveQuickStartState,
+} from "./quickStartStorage";
 import { loadLastTargetUma } from "./targetOptions";
 import { CustomScoringConfig, PinkPresetKey, SkillSparkStyle, Veteran } from "./types";
 import "./VeteransPage.css";
@@ -39,21 +45,66 @@ const QuickStartPanel = ({
     onOpenSettings,
     onOpenVeterans,
 }: Props) => {
-    const [mode, setMode] = useState<QuickStartMode>("parent");
-    const [useUmaMoe, setUseUmaMoe] = useState(false);
-    const [targetCardId, setTargetCardId] = useState<number | null>(loadLastTargetUma);
-    const [forcedParent1, setForcedParent1] = useState<number[]>([]);
-    const [forcedParent2, setForcedParent2] = useState<number[]>([]);
-    const [pinkPreset, setPinkPreset] = useState<PinkPresetKey>(
-        customScoringConfig.pinkPreset === "custom" ? "turf-medium" : customScoringConfig.pinkPreset,
-    );
-    const [skillSparkStyle, setSkillSparkStyle] = useState<SkillSparkStyle>(
-        customScoringConfig.skillSparkStyle,
-    );
+    const [initialState] = useState<QuickStartRememberedState>(() => {
+        const defaultPinkPreset = customScoringConfig.pinkPreset === "custom"
+            ? "turf-medium"
+            : customScoringConfig.pinkPreset;
+        const defaultSkillSparkStyle = customScoringConfig.skillSparkStyle;
+
+        return loadQuickStartState({
+            mode: "parent",
+            useUmaMoe: false,
+            targetCardId: loadLastTargetUma(),
+            forcedParent1: [],
+            forcedParent2: [],
+            pinkPreset: defaultPinkPreset,
+            skillSparkStyle: defaultSkillSparkStyle,
+            autoStyleSparks: true,
+            directPinkKeys: getQuickStartDirectPinkKeys(
+                defaultPinkPreset,
+                true,
+                defaultSkillSparkStyle,
+            ),
+        });
+    });
+
+    const [mode, setMode] = useState<QuickStartMode>(initialState.mode);
+    const [useUmaMoe, setUseUmaMoe] = useState(initialState.useUmaMoe);
+    const [targetCardId, setTargetCardId] = useState<number | null>(initialState.targetCardId);
+    const [forcedParent1, setForcedParent1] = useState<number[]>(initialState.forcedParent1);
+    const [forcedParent2, setForcedParent2] = useState<number[]>(initialState.forcedParent2);
+    const [pinkPreset, setPinkPreset] = useState<PinkPresetKey>(initialState.pinkPreset);
+    const [skillSparkStyle, setSkillSparkStyle] = useState<SkillSparkStyle>(initialState.skillSparkStyle);
+    const [autoStyleSparks, setAutoStyleSparks] = useState(initialState.autoStyleSparks);
+    const [directPinkKeys, setDirectPinkKeys] = useState<number[]>(initialState.directPinkKeys);
+
+    useEffect(() => {
+        saveQuickStartState({
+            mode,
+            useUmaMoe,
+            targetCardId,
+            forcedParent1,
+            forcedParent2,
+            pinkPreset,
+            skillSparkStyle,
+            autoStyleSparks,
+            directPinkKeys,
+        });
+    }, [
+        mode,
+        useUmaMoe,
+        targetCardId,
+        forcedParent1,
+        forcedParent2,
+        pinkPreset,
+        skillSparkStyle,
+        autoStyleSparks,
+        directPinkKeys,
+    ]);
 
     const plan = useMemo(
-        () => buildQuickStartPlan(targetCardId, pinkPreset, skillSparkStyle),
-        [targetCardId, pinkPreset, skillSparkStyle],
+        () => buildQuickStartPlan(targetCardId, pinkPreset, skillSparkStyle, autoStyleSparks),
+        [targetCardId, pinkPreset, skillSparkStyle, autoStyleSparks],
     );
 
     const handleSearch = () => {
@@ -78,6 +129,7 @@ const QuickStartPanel = ({
                 conditions: plan.conditions,
                 pinkPreset,
                 skillSparkStyle,
+                directPinkKeys: mode === "gp" ? directPinkKeys : [],
             },
             scoring,
             moeAptitudeFilters: plan.moeAptitudeFilters,
@@ -171,7 +223,15 @@ const QuickStartPanel = ({
                         id="quick-start-track"
                         size="sm"
                         value={pinkPreset}
-                        onChange={event => setPinkPreset(event.target.value as PinkPresetKey)}
+                        onChange={event => {
+                            const nextPreset = event.target.value as PinkPresetKey;
+                            setPinkPreset(nextPreset);
+                            setDirectPinkKeys(getQuickStartDirectPinkKeys(
+                                nextPreset,
+                                autoStyleSparks,
+                                skillSparkStyle,
+                            ));
+                        }}
                     >
                         {PINK_PRESETS.map(preset => (
                             <option key={preset.key} value={preset.key}>
@@ -189,7 +249,15 @@ const QuickStartPanel = ({
                         id="quick-start-style"
                         size="sm"
                         value={skillSparkStyle}
-                        onChange={event => setSkillSparkStyle(event.target.value as SkillSparkStyle)}
+                        onChange={event => {
+                            const nextStyle = event.target.value as SkillSparkStyle;
+                            setSkillSparkStyle(nextStyle);
+                            setDirectPinkKeys(getQuickStartDirectPinkKeys(
+                                pinkPreset,
+                                autoStyleSparks,
+                                nextStyle,
+                            ));
+                        }}
                     >
                         {SKILL_SPARK_STYLE_DEFINITIONS.map(style => (
                             <option key={style.key} value={style.key}>
@@ -197,6 +265,25 @@ const QuickStartPanel = ({
                             </option>
                         ))}
                     </Form.Select>
+                    <Form.Check
+                        type="switch"
+                        id="quick-start-auto-style-sparks"
+                        label="Auto-select style sparks"
+                        checked={autoStyleSparks}
+                        onChange={event => {
+                            const enabled = event.target.checked;
+                            setAutoStyleSparks(enabled);
+                            setDirectPinkKeys(getQuickStartDirectPinkKeys(
+                                pinkPreset,
+                                enabled,
+                                skillSparkStyle,
+                            ));
+                        }}
+                    />
+                    <p className="best-combo-hint">
+                        When enabled, adds the selected style aptitude to the S targets and direct-parent
+                        pink filters if it starts below A.
+                    </p>
                 </div>
             </div>
 
@@ -228,6 +315,17 @@ const QuickStartPanel = ({
                     />
                 </div>
             </div>
+
+            {mode === "gp" && (
+                <div className="quick-start-direct-pinks">
+                    <span className="best-combo-label">Direct parent pink sparks allowed</span>
+                    <PinkSparkSelector selected={directPinkKeys} onChange={setDirectPinkKeys} />
+                    <p className="best-combo-hint">
+                        Checks only each selected parent's own pink sparks, not its grandparents. Leave all
+                        off to allow any pink spark.
+                    </p>
+                </div>
+            )}
 
             <div className="quick-start-uma-moe">
                 <Form.Check
