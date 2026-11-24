@@ -112,6 +112,7 @@ const QuickStartPanel = ({
 
         const scoring: CustomScoringConfig = {
             ...customScoringConfig,
+            mode: mode === "gp" ? "grandparent" : "parent",
             pinkPreset,
             pinkMultipliers: createPinkPresetMultipliers(pinkPreset, skillSparkStyle),
             skillSparkStyle,

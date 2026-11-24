@@ -85,6 +85,7 @@ const loadScoreWeights = (): BestComboScoreWeights => {
             spark: normalizeScoreWeight(parsed.spark, DEFAULT_BEST_COMBO_SCORE_WEIGHTS.spark),
             stat: normalizeScoreWeight(parsed.stat, DEFAULT_BEST_COMBO_SCORE_WEIGHTS.stat),
             parentSkill: normalizeScoreWeight(parsed.parentSkill, DEFAULT_BEST_COMBO_SCORE_WEIGHTS.parentSkill),
+            parentBlue: normalizeScoreWeight(parsed.parentBlue, DEFAULT_BEST_COMBO_SCORE_WEIGHTS.parentBlue),
             parentPink: normalizeScoreWeight(parsed.parentPink, DEFAULT_BEST_COMBO_SCORE_WEIGHTS.parentPink),
             gpAptitude: normalizeScoreWeight(parsed.gpAptitude, DEFAULT_BEST_COMBO_SCORE_WEIGHTS.gpAptitude),
         };
@@ -938,7 +939,7 @@ const BestComboPanel = ({
                             </span>
                             <p className="best-combo-hint">
                                 {isGpMode
-                                    ? "Weights each desired skill spark by custom value, inherit chance, and spawn chance, with a bonus when the selected parents themselves own it. Parent-owned pink sparks also add their custom pink score."
+                                    ? "Weights each desired skill spark by custom value, inherit chance, and spawn chance, with a bonus when the selected parents themselves own it. Parent-owned blue and pink sparks also add their weighted custom scores."
                                     : "Blends aptitude S chance, named-spark chance, and expected stat gain. Custom blue stat multipliers are applied per stat."}
                             </p>
                         </div>
@@ -1007,6 +1008,18 @@ const BestComboPanel = ({
                                         value={scoreWeights.parentSkill}
                                         title="Skill contribution multiplier becomes 1 + this × number of selected parents owning the skill."
                                         onChange={event => updateScoreWeight("parentSkill", event.target.value)}
+                                    />
+                                </label>
+                                <label className="best-combo-weight">
+                                    <span>Parent blue ×</span>
+                                    <Form.Control
+                                        size="sm"
+                                        type="number"
+                                        min={0}
+                                        step="0.1"
+                                        value={scoreWeights.parentBlue}
+                                        title="Multiplier on the custom score of blue sparks owned by the selected parents themselves."
+                                        onChange={event => updateScoreWeight("parentBlue", event.target.value)}
                                     />
                                 </label>
                                 <label className="best-combo-weight">
@@ -1329,7 +1342,7 @@ const BestComboPanel = ({
                                                         <>
                                                             <div
                                                                 className="best-combo-chance-row best-combo-chance-row--score"
-                                                                title="Σ skill value × inherit chance × spawn chance × parent bonus + parent pink score + GP aptitude spark bonus"
+                                                                title="Σ skill value × inherit chance × spawn chance × parent bonus + parent blue score + parent pink score + GP aptitude spark bonus"
                                                             >
                                                                 <span className="best-combo-chance-label">GP score</span>
                                                                 <strong className="best-combo-chance-value">
@@ -1338,6 +1351,7 @@ const BestComboPanel = ({
                                                             </div>
                                                             <div className="best-combo-score-parts">
                                                                 <span>Skills {result.gpSkillScore.toFixed(1)}</span>
+                                                                <span>Blues {result.gpBlueScore.toFixed(1)}</span>
                                                                 <span>Pinks {result.gpPinkScore.toFixed(1)}</span>
                                                                 {result.gpAptitudeScore > 0 && (
                                                                     <span>Aptitudes {result.gpAptitudeScore.toFixed(1)}</span>

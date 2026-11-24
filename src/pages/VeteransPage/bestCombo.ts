@@ -150,6 +150,7 @@ export type BestComboScoreWeights = {
     spark: number;
     stat: number;
     parentSkill: number;
+    parentBlue: number;
     parentPink: number;
     gpAptitude: number;
 };
@@ -159,6 +160,7 @@ export const DEFAULT_BEST_COMBO_SCORE_WEIGHTS: BestComboScoreWeights = {
     spark: 10,
     stat: 1,
     parentSkill: 0.5,
+    parentBlue: 0,
     parentPink: 1,
     gpAptitude: 300,
 };
@@ -255,6 +257,7 @@ export type BestComboResult = {
     scoreBreakdown: BestComboScoreBreakdown;
     gpSkills: GpSkillChance[];
     gpSkillScore: number;
+    gpBlueScore: number;
     gpPinkScore: number;
     gpAptitudeProgress: GpAptitudeSparkProgress[];
     gpAptitudeScore: number;
@@ -796,7 +799,7 @@ const getGpSkillScore = (
     customConfig: CustomScoringConfig,
     weights: BestComboScoreWeights,
     guaranteedTargetSkills: Set<string>,
-): { score: number; skillScore: number; pinkScore: number; skills: GpSkillChance[] } => {
+): { score: number; skillScore: number; blueScore: number; pinkScore: number; skills: GpSkillChance[] } => {
     const groups = new Map<string, {
         nonePerInheritance: number;
         value: number;
@@ -893,17 +896,24 @@ const getGpSkillScore = (
         || a.name.localeCompare(b.name),
     );
 
+    let blueScore = 0;
     let pinkScore = 0;
     for (const factor of [...first.allFactors, ...second.allFactors]) {
-        if (factor.category === 2 && factor.sourceSlot === "self") {
+        if (factor.sourceSlot !== "self") continue;
+
+        if (factor.category === 1) {
+            blueScore += getSparkScoreValue(factor, customConfig);
+        } else if (factor.category === 2) {
             pinkScore += getSparkScoreValue(factor, customConfig);
         }
     }
+    blueScore *= weights.parentBlue;
     pinkScore *= weights.parentPink;
 
     return {
-        score: skillScore + pinkScore,
+        score: skillScore + blueScore + pinkScore,
         skillScore,
+        blueScore,
         pinkScore,
         skills,
     };
@@ -1070,6 +1080,7 @@ export const evaluateBestCombos = (
 
             let gpSkills: GpSkillChance[] = [];
             let gpSkillScore = 0;
+            let gpBlueScore = 0;
             let gpPinkScore = 0;
             const gpAptitudeProgress = mode === "gp"
                 ? getGpAptitudeSparkProgress(first, second, targetCardId)
@@ -1091,10 +1102,11 @@ export const evaluateBestCombos = (
                         );
                         gpSkills = gpScore.skills;
                         gpSkillScore = gpScore.skillScore;
+                        gpBlueScore = gpScore.blueScore;
                         gpPinkScore = gpScore.pinkScore;
                         return {
                             sTargets: 0,
-                            sparks: gpScore.skillScore + gpScore.pinkScore + gpAptitudeScore,
+                            sparks: gpScore.skillScore + gpScore.blueScore + gpScore.pinkScore + gpAptitudeScore,
                             stats: 0,
                             total: gpScore.score + gpAptitudeScore,
                             statGains: createStatGains(),
@@ -1135,6 +1147,7 @@ export const evaluateBestCombos = (
                 scoreBreakdown,
                 gpSkills,
                 gpSkillScore,
+                gpBlueScore,
                 gpPinkScore,
                 gpAptitudeProgress,
                 gpAptitudeScore,
