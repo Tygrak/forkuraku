@@ -31,6 +31,7 @@ import {
     loadCustomScoringConfig,
     saveCustomScoringConfig,
 } from "./VeteransPage/customScoring";
+import SupportCardSearchPanel from "./VeteransPage/SupportCardSearchPanel";
 import { searchUmaMoeVeterans, UmaMoeSearchFilters, UmaMoeSearchResult } from "./VeteransPage/umaMoeSearch";
 import { loadUmaMoeApiKey, saveUmaMoeApiKey } from "../config/umaMoe";
 
@@ -49,7 +50,7 @@ export default function VeteransPage() {
     const [ownedVeterans, setOwnedVeterans] = useState<Veteran[]>([]);
     const [veteransLoading, setVeteransLoading] = useState(true);
     const rosterTouchedRef = useRef(false);
-    const [sourceTab, setSourceTab] = useState<"quickStart" | "owned" | "moe" | "best" | "bestGp" | "settings">("quickStart");
+    const [sourceTab, setSourceTab] = useState<"quickStart" | "owned" | "moe" | "best" | "bestGp" | "support" | "settings">("quickStart");
     const [quickStartRequest, setQuickStartRequest] = useState<QuickStartPreset | null>(null);
     const [moeVeterans, setMoeVeterans] = useState<Veteran[]>([]);
     const [moeSearching, setMoeSearching] = useState(false);
@@ -558,6 +559,13 @@ export default function VeteransPage() {
                     Best GP combo
                 </Button>
                 <Button
+                    variant={sourceTab === "support" ? "primary" : "outline-secondary"}
+                    size="sm"
+                    onClick={() => setSourceTab("support")}
+                >
+                    Support card search
+                </Button>
+                <Button
                     variant={sourceTab === "settings" ? "primary" : "outline-secondary"}
                     size="sm"
                     onClick={() => setSourceTab("settings")}
@@ -576,6 +584,13 @@ export default function VeteransPage() {
                     onUploadVeterans={() => fileInputRef.current?.click()}
                     onOpenSettings={() => setSourceTab("settings")}
                     onOpenVeterans={() => setSourceTab("owned")}
+                />
+            )}
+
+            {sourceTab === "support" && (
+                <SupportCardSearchPanel
+                    umaMoeApiKey={umaMoeApiKey}
+                    onOpenSettings={() => setSourceTab("settings")}
                 />
             )}
 
@@ -622,8 +637,8 @@ export default function VeteransPage() {
                     <div className="vet-settings-section">
                         <h3 className="vet-settings-title">uma.moe API key</h3>
                         <p className="best-combo-hint">
-                            Used for uma.moe searches from the uma.moe and combo tabs. Stored only in this
-                            browser.
+                            Used for uma.moe searches from the uma.moe, combo, and support card tabs. Stored
+                            only in this browser.
                         </p>
                         <UmaMoeApiKeyInput
                             value={umaMoeApiKey}
@@ -660,7 +675,7 @@ export default function VeteransPage() {
                 />
             )}
 
-            {sourceTab !== "best" && sourceTab !== "bestGp" && sourceTab !== "settings" && sourceTab !== "quickStart" && <>
+            {sourceTab !== "best" && sourceTab !== "bestGp" && sourceTab !== "support" && sourceTab !== "settings" && sourceTab !== "quickStart" && <>
             {sourceTab === "moe" && (
                 <section className="vet-moe-search-panel">
                     <div>

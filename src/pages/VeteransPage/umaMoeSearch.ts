@@ -45,12 +45,47 @@ type UmaMoeSearchResponse = {
     total_pages: number;
 };
 
+type UmaMoeSupportSearchItem = {
+    account_id: string;
+    trainer_name?: string | null;
+    follower_num?: number | null;
+    last_updated?: string | null;
+    support_card?: {
+        support_card_id?: number | null;
+        limit_break_count?: number | null;
+        experience?: number | null;
+    } | null;
+};
+
+type UmaMoeSupportSearchResponse = {
+    items?: UmaMoeSupportSearchItem[];
+    total?: string;
+    page?: number;
+    limit?: number;
+    total_pages?: number;
+};
+
 export type UmaMoeSearchResult = {
     veterans: Veteran[];
     total: string;
     page: number;
     limit: number;
     totalPages: number;
+};
+
+export type UmaMoeSupportCardMatch = {
+    accountId: string;
+    trainerName: string;
+    followerNum: number | null;
+    supportCardId: number;
+    limitBreakCount: number | null;
+    experience: number;
+    lastUpdated: string | null;
+};
+
+export type UmaMoeSupportCardSearchResult = {
+    matches: UmaMoeSupportCardMatch[];
+    total: string;
 };
 
 const numberOrZero = (value: number | null | undefined): number =>
@@ -317,5 +352,61 @@ export const searchUmaMoeVeterans = async (
         page: payload.page,
         limit: payload.limit,
         totalPages: payload.total_pages,
+    };
+};
+
+export const searchUmaMoeSupportCards = async (
+    supportCardId: number,
+    apiKey = "",
+    limit = 10,
+): Promise<UmaMoeSupportCardSearchResult> => {
+    const trimmedApiKey = apiKey.trim();
+    if (!trimmedApiKey) {
+        throw new Error("Missing uma.moe API key. Add it in the Settings tab.");
+    }
+
+    const params = new URLSearchParams();
+    params.set("search_type", "support_cards");
+    params.set("page", "0");
+    params.set("limit", String(limit));
+    // 999 means the trainer can still accept a friend request.
+    params.set("max_follower_num", "999");
+    params.set("support_card_id", String(supportCardId));
+    params.set("min_limit_break", "4");
+    params.set("max_limit_break", "4");
+
+    const response = await fetch(`${UMA_MOE_API_BASE}/api/v3/search?${params.toString()}`, {
+        headers: {
+            "X-API-Key": trimmedApiKey,
+        },
+    });
+
+    if (!response.ok) {
+        throw new Error(`uma.moe support card search failed (${response.status} ${response.statusText}).`);
+    }
+
+    const payload = await response.json() as UmaMoeSupportSearchResponse;
+    const matches = (payload.items ?? [])
+        .map(item => ({
+            accountId: String(item.account_id ?? ""),
+            trainerName: item.trainer_name?.trim() || "Trainer",
+            followerNum: typeof item.follower_num === "number" ? item.follower_num : null,
+            supportCardId: Number(item.support_card?.support_card_id ?? 0),
+            limitBreakCount: typeof item.support_card?.limit_break_count === "number"
+                ? item.support_card.limit_break_count
+                : null,
+            experience: Number(item.support_card?.experience ?? 0),
+            lastUpdated: item.last_updated ?? null,
+        }))
+        .filter(item =>
+            item.accountId.length > 0
+            && item.supportCardId === supportCardId
+            && (item.limitBreakCount ?? 0) >= 4,
+        )
+        .slice(0, limit);
+
+    return {
+        matches,
+        total: payload.total ?? String(matches.length),
     };
 };

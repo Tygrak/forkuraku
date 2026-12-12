@@ -1,0 +1,1062 @@
+{
+  "10001": {
+    "rarity": 1,
+    "type": "guts"
+  },
+  "10002": {
+    "rarity": 1,
+    "type": "speed"
+  },
+  "10003": {
+    "rarity": 1,
+    "type": "speed"
+  },
+  "10004": {
+    "rarity": 1,
+    "type": "speed"
+  },
+  "10005": {
+    "rarity": 1,
+    "type": "power"
+  },
+  "10006": {
+    "rarity": 1,
+    "type": "stamina"
+  },
+  "10007": {
+    "rarity": 1,
+    "type": "power"
+  },
+  "10008": {
+    "rarity": 1,
+    "type": "speed"
+  },
+  "10009": {
+    "rarity": 1,
+    "type": "guts"
+  },
+  "10010": {
+    "rarity": 1,
+    "type": "stamina"
+  },
+  "10011": {
+    "rarity": 1,
+    "type": "power"
+  },
+  "10012": {
+    "rarity": 1,
+    "type": "stamina"
+  },
+  "10013": {
+    "rarity": 1,
+    "type": "wisdom"
+  },
+  "10014": {
+    "rarity": 1,
+    "type": "stamina"
+  },
+  "10015": {
+    "rarity": 1,
+    "type": "stamina"
+  },
+  "10016": {
+    "rarity": 1,
+    "type": "guts"
+  },
+  "10017": {
+    "rarity": 1,
+    "type": "speed"
+  },
+  "10018": {
+    "rarity": 1,
+    "type": "speed"
+  },
+  "10019": {
+    "rarity": 1,
+    "type": "stamina"
+  },
+  "10020": {
+    "rarity": 1,
+    "type": "guts"
+  },
+  "10021": {
+    "rarity": 1,
+    "type": "friend"
+  },
+  "10022": {
+    "rarity": 1,
+    "type": "friend"
+  },
+  "10023": {
+    "rarity": 1,
+    "type": "wisdom"
+  },
+  "10024": {
+    "rarity": 1,
+    "type": "power"
+  },
+  "10025": {
+    "rarity": 1,
+    "type": "guts"
+  },
+  "10026": {
+    "rarity": 1,
+    "type": "power"
+  },
+  "10027": {
+    "rarity": 1,
+    "type": "stamina"
+  },
+  "10028": {
+    "rarity": 1,
+    "type": "wisdom"
+  },
+  "10029": {
+    "rarity": 1,
+    "type": "power"
+  },
+  "10030": {
+    "rarity": 1,
+    "type": "stamina"
+  },
+  "10031": {
+    "rarity": 1,
+    "type": "stamina"
+  },
+  "10032": {
+    "rarity": 1,
+    "type": "power"
+  },
+  "10033": {
+    "rarity": 1,
+    "type": "power"
+  },
+  "10034": {
+    "rarity": 1,
+    "type": "guts"
+  },
+  "10035": {
+    "rarity": 1,
+    "type": "guts"
+  },
+  "10036": {
+    "rarity": 1,
+    "type": "wisdom"
+  },
+  "10037": {
+    "rarity": 1,
+    "type": "wisdom"
+  },
+  "10038": {
+    "rarity": 1,
+    "type": "speed"
+  },
+  "10039": {
+    "rarity": 1,
+    "type": "power"
+  },
+  "10040": {
+    "rarity": 1,
+    "type": "speed"
+  },
+  "10041": {
+    "rarity": 1,
+    "type": "speed"
+  },
+  "10042": {
+    "rarity": 1,
+    "type": "speed"
+  },
+  "10043": {
+    "rarity": 1,
+    "type": "wisdom"
+  },
+  "10044": {
+    "rarity": 1,
+    "type": "wisdom"
+  },
+  "10045": {
+    "rarity": 1,
+    "type": "guts"
+  },
+  "10046": {
+    "rarity": 1,
+    "type": "wisdom"
+  },
+  "10047": {
+    "rarity": 1,
+    "type": "guts"
+  },
+  "10048": {
+    "rarity": 1,
+    "type": "speed"
+  },
+  "10049": {
+    "rarity": 1,
+    "type": "wisdom"
+  },
+  "10050": {
+    "rarity": 1,
+    "type": "speed"
+  },
+  "10051": {
+    "rarity": 1,
+    "type": "speed"
+  },
+  "10052": {
+    "rarity": 1,
+    "type": "power"
+  },
+  "10053": {
+    "rarity": 1,
+    "type": "wisdom"
+  },
+  "10054": {
+    "rarity": 1,
+    "type": "guts"
+  },
+  "10055": {
+    "rarity": 1,
+    "type": "speed"
+  },
+  "10056": {
+    "rarity": 1,
+    "type": "stamina"
+  },
+  "10057": {
+    "rarity": 1,
+    "type": "guts"
+  },
+  "10058": {
+    "rarity": 1,
+    "type": "power"
+  },
+  "10059": {
+    "rarity": 1,
+    "type": "stamina"
+  },
+  "10060": {
+    "rarity": 1,
+    "type": "friend"
+  },
+  "10061": {
+    "rarity": 1,
+    "type": "guts"
+  },
+  "10062": {
+    "rarity": 1,
+    "type": "stamina"
+  },
+  "10063": {
+    "rarity": 1,
+    "type": "speed"
+  },
+  "10064": {
+    "rarity": 1,
+    "type": "guts"
+  },
+  "10065": {
+    "rarity": 1,
+    "type": "power"
+  },
+  "10066": {
+    "rarity": 1,
+    "type": "speed"
+  },
+  "10067": {
+    "rarity": 1,
+    "type": "stamina"
+  },
+  "10068": {
+    "rarity": 1,
+    "type": "power"
+  },
+  "10069": {
+    "rarity": 1,
+    "type": "wisdom"
+  },
+  "10070": {
+    "rarity": 1,
+    "type": "stamina"
+  },
+  "10071": {
+    "rarity": 1,
+    "type": "guts"
+  },
+  "10072": {
+    "rarity": 1,
+    "type": "speed"
+  },
+  "10073": {
+    "rarity": 1,
+    "type": "wisdom"
+  },
+  "10074": {
+    "rarity": 1,
+    "type": "friend"
+  },
+  "10075": {
+    "rarity": 1,
+    "type": "power"
+  },
+  "10076": {
+    "rarity": 1,
+    "type": "stamina"
+  },
+  "10077": {
+    "rarity": 1,
+    "type": "speed"
+  },
+  "10078": {
+    "rarity": 1,
+    "type": "wisdom"
+  },
+  "10079": {
+    "rarity": 1,
+    "type": "power"
+  },
+  "10080": {
+    "rarity": 1,
+    "type": "guts"
+  },
+  "10081": {
+    "rarity": 1,
+    "type": "guts"
+  },
+  "10082": {
+    "rarity": 1,
+    "type": "stamina"
+  },
+  "10083": {
+    "rarity": 1,
+    "type": "friend"
+  },
+  "10084": {
+    "rarity": 1,
+    "type": "power"
+  },
+  "10085": {
+    "rarity": 1,
+    "type": "stamina"
+  },
+  "10086": {
+    "rarity": 1,
+    "type": "guts"
+  },
+  "20001": {
+    "rarity": 2,
+    "type": "wisdom"
+  },
+  "20002": {
+    "rarity": 2,
+    "type": "wisdom"
+  },
+  "20003": {
+    "rarity": 2,
+    "type": "power"
+  },
+  "20004": {
+    "rarity": 2,
+    "type": "guts"
+  },
+  "20005": {
+    "rarity": 2,
+    "type": "power"
+  },
+  "20006": {
+    "rarity": 2,
+    "type": "power"
+  },
+  "20007": {
+    "rarity": 2,
+    "type": "stamina"
+  },
+  "20008": {
+    "rarity": 2,
+    "type": "stamina"
+  },
+  "20009": {
+    "rarity": 2,
+    "type": "power"
+  },
+  "20010": {
+    "rarity": 2,
+    "type": "power"
+  },
+  "20011": {
+    "rarity": 2,
+    "type": "guts"
+  },
+  "20012": {
+    "rarity": 2,
+    "type": "wisdom"
+  },
+  "20013": {
+    "rarity": 2,
+    "type": "speed"
+  },
+  "20014": {
+    "rarity": 2,
+    "type": "speed"
+  },
+  "20015": {
+    "rarity": 2,
+    "type": "wisdom"
+  },
+  "20016": {
+    "rarity": 2,
+    "type": "wisdom"
+  },
+  "20017": {
+    "rarity": 2,
+    "type": "guts"
+  },
+  "20018": {
+    "rarity": 2,
+    "type": "wisdom"
+  },
+  "20019": {
+    "rarity": 2,
+    "type": "guts"
+  },
+  "20020": {
+    "rarity": 2,
+    "type": "speed"
+  },
+  "20021": {
+    "rarity": 2,
+    "type": "friend"
+  },
+  "20022": {
+    "rarity": 2,
+    "type": "guts"
+  },
+  "20023": {
+    "rarity": 2,
+    "type": "speed"
+  },
+  "20024": {
+    "rarity": 2,
+    "type": "power"
+  },
+  "20025": {
+    "rarity": 2,
+    "type": "wisdom"
+  },
+  "20026": {
+    "rarity": 2,
+    "type": "wisdom"
+  },
+  "20027": {
+    "rarity": 2,
+    "type": "power"
+  },
+  "20028": {
+    "rarity": 2,
+    "type": "stamina"
+  },
+  "20029": {
+    "rarity": 2,
+    "type": "guts"
+  },
+  "20030": {
+    "rarity": 2,
+    "type": "wisdom"
+  },
+  "20031": {
+    "rarity": 2,
+    "type": "speed"
+  },
+  "20032": {
+    "rarity": 2,
+    "type": "power"
+  },
+  "20033": {
+    "rarity": 2,
+    "type": "speed"
+  },
+  "20034": {
+    "rarity": 2,
+    "type": "wisdom"
+  },
+  "20035": {
+    "rarity": 2,
+    "type": "stamina"
+  },
+  "20037": {
+    "rarity": 2,
+    "type": "power"
+  },
+  "20038": {
+    "rarity": 2,
+    "type": "guts"
+  },
+  "20039": {
+    "rarity": 2,
+    "type": "speed"
+  },
+  "20040": {
+    "rarity": 2,
+    "type": "stamina"
+  },
+  "20041": {
+    "rarity": 2,
+    "type": "guts"
+  },
+  "20042": {
+    "rarity": 2,
+    "type": "power"
+  },
+  "20043": {
+    "rarity": 2,
+    "type": "power"
+  },
+  "20044": {
+    "rarity": 2,
+    "type": "speed"
+  },
+  "20045": {
+    "rarity": 2,
+    "type": "guts"
+  },
+  "20046": {
+    "rarity": 2,
+    "type": "wisdom"
+  },
+  "20047": {
+    "rarity": 2,
+    "type": "stamina"
+  },
+  "20048": {
+    "rarity": 2,
+    "type": "guts"
+  },
+  "20049": {
+    "rarity": 2,
+    "type": "wisdom"
+  },
+  "20050": {
+    "rarity": 2,
+    "type": "wisdom"
+  },
+  "20051": {
+    "rarity": 2,
+    "type": "guts"
+  },
+  "20052": {
+    "rarity": 2,
+    "type": "guts"
+  },
+  "20053": {
+    "rarity": 2,
+    "type": "power"
+  },
+  "20054": {
+    "rarity": 2,
+    "type": "stamina"
+  },
+  "30001": {
+    "rarity": 3,
+    "type": "guts"
+  },
+  "30002": {
+    "rarity": 3,
+    "type": "speed"
+  },
+  "30003": {
+    "rarity": 3,
+    "type": "speed"
+  },
+  "30004": {
+    "rarity": 3,
+    "type": "stamina"
+  },
+  "30005": {
+    "rarity": 3,
+    "type": "power"
+  },
+  "30006": {
+    "rarity": 3,
+    "type": "guts"
+  },
+  "30007": {
+    "rarity": 3,
+    "type": "power"
+  },
+  "30008": {
+    "rarity": 3,
+    "type": "stamina"
+  },
+  "30009": {
+    "rarity": 3,
+    "type": "stamina"
+  },
+  "30010": {
+    "rarity": 3,
+    "type": "wisdom"
+  },
+  "30011": {
+    "rarity": 3,
+    "type": "guts"
+  },
+  "30012": {
+    "rarity": 3,
+    "type": "guts"
+  },
+  "30013": {
+    "rarity": 3,
+    "type": "wisdom"
+  },
+  "30014": {
+    "rarity": 3,
+    "type": "speed"
+  },
+  "30015": {
+    "rarity": 3,
+    "type": "speed"
+  },
+  "30016": {
+    "rarity": 3,
+    "type": "stamina"
+  },
+  "30017": {
+    "rarity": 3,
+    "type": "power"
+  },
+  "30018": {
+    "rarity": 3,
+    "type": "speed"
+  },
+  "30019": {
+    "rarity": 3,
+    "type": "guts"
+  },
+  "30020": {
+    "rarity": 3,
+    "type": "speed"
+  },
+  "30021": {
+    "rarity": 3,
+    "type": "friend"
+  },
+  "30022": {
+    "rarity": 3,
+    "type": "stamina"
+  },
+  "30023": {
+    "rarity": 3,
+    "type": "stamina"
+  },
+  "30024": {
+    "rarity": 3,
+    "type": "power"
+  },
+  "30025": {
+    "rarity": 3,
+    "type": "speed"
+  },
+  "30026": {
+    "rarity": 3,
+    "type": "speed"
+  },
+  "30027": {
+    "rarity": 3,
+    "type": "guts"
+  },
+  "30028": {
+    "rarity": 3,
+    "type": "speed"
+  },
+  "30029": {
+    "rarity": 3,
+    "type": "stamina"
+  },
+  "30030": {
+    "rarity": 3,
+    "type": "guts"
+  },
+  "30031": {
+    "rarity": 3,
+    "type": "wisdom"
+  },
+  "30032": {
+    "rarity": 3,
+    "type": "power"
+  },
+  "30033": {
+    "rarity": 3,
+    "type": "power"
+  },
+  "30034": {
+    "rarity": 3,
+    "type": "power"
+  },
+  "30036": {
+    "rarity": 3,
+    "type": "friend"
+  },
+  "30038": {
+    "rarity": 3,
+    "type": "stamina"
+  },
+  "30039": {
+    "rarity": 3,
+    "type": "speed"
+  },
+  "30040": {
+    "rarity": 3,
+    "type": "guts"
+  },
+  "30041": {
+    "rarity": 3,
+    "type": "wisdom"
+  },
+  "30042": {
+    "rarity": 3,
+    "type": "power"
+  },
+  "30043": {
+    "rarity": 3,
+    "type": "stamina"
+  },
+  "30044": {
+    "rarity": 3,
+    "type": "speed"
+  },
+  "30045": {
+    "rarity": 3,
+    "type": "speed"
+  },
+  "30046": {
+    "rarity": 3,
+    "type": "stamina"
+  },
+  "30047": {
+    "rarity": 3,
+    "type": "power"
+  },
+  "30048": {
+    "rarity": 3,
+    "type": "guts"
+  },
+  "30052": {
+    "rarity": 3,
+    "type": "friend"
+  },
+  "30053": {
+    "rarity": 3,
+    "type": "speed"
+  },
+  "30054": {
+    "rarity": 3,
+    "type": "wisdom"
+  },
+  "30055": {
+    "rarity": 3,
+    "type": "wisdom"
+  },
+  "30056": {
+    "rarity": 3,
+    "type": "power"
+  },
+  "30057": {
+    "rarity": 3,
+    "type": "speed"
+  },
+  "30058": {
+    "rarity": 3,
+    "type": "power"
+  },
+  "30059": {
+    "rarity": 3,
+    "type": "stamina"
+  },
+  "30060": {
+    "rarity": 3,
+    "type": "guts"
+  },
+  "30061": {
+    "rarity": 3,
+    "type": "wisdom"
+  },
+  "30062": {
+    "rarity": 3,
+    "type": "stamina"
+  },
+  "30063": {
+    "rarity": 3,
+    "type": "guts"
+  },
+  "30064": {
+    "rarity": 3,
+    "type": "power"
+  },
+  "30065": {
+    "rarity": 3,
+    "type": "speed"
+  },
+  "30066": {
+    "rarity": 3,
+    "type": "wisdom"
+  },
+  "30067": {
+    "rarity": 3,
+    "type": "group"
+  },
+  "30068": {
+    "rarity": 3,
+    "type": "wisdom"
+  },
+  "30069": {
+    "rarity": 3,
+    "type": "stamina"
+  },
+  "30070": {
+    "rarity": 3,
+    "type": "guts"
+  },
+  "30071": {
+    "rarity": 3,
+    "type": "power"
+  },
+  "30072": {
+    "rarity": 3,
+    "type": "speed"
+  },
+  "30073": {
+    "rarity": 3,
+    "type": "wisdom"
+  },
+  "30074": {
+    "rarity": 3,
+    "type": "power"
+  },
+  "30075": {
+    "rarity": 3,
+    "type": "stamina"
+  },
+  "30076": {
+    "rarity": 3,
+    "type": "speed"
+  },
+  "30077": {
+    "rarity": 3,
+    "type": "power"
+  },
+  "30078": {
+    "rarity": 3,
+    "type": "speed"
+  },
+  "30079": {
+    "rarity": 3,
+    "type": "stamina"
+  },
+  "30080": {
+    "rarity": 3,
+    "type": "friend"
+  },
+  "30081": {
+    "rarity": 3,
+    "type": "group"
+  },
+  "30082": {
+    "rarity": 3,
+    "type": "wisdom"
+  },
+  "30083": {
+    "rarity": 3,
+    "type": "guts"
+  },
+  "30084": {
+    "rarity": 3,
+    "type": "speed"
+  },
+  "30085": {
+    "rarity": 3,
+    "type": "power"
+  },
+  "30086": {
+    "rarity": 3,
+    "type": "speed"
+  },
+  "30087": {
+    "rarity": 3,
+    "type": "stamina"
+  },
+  "30088": {
+    "rarity": 3,
+    "type": "wisdom"
+  },
+  "30089": {
+    "rarity": 3,
+    "type": "guts"
+  },
+  "30090": {
+    "rarity": 3,
+    "type": "stamina"
+  },
+  "30091": {
+    "rarity": 3,
+    "type": "wisdom"
+  },
+  "30092": {
+    "rarity": 3,
+    "type": "speed"
+  },
+  "30093": {
+    "rarity": 3,
+    "type": "power"
+  },
+  "30094": {
+    "rarity": 3,
+    "type": "guts"
+  },
+  "30095": {
+    "rarity": 3,
+    "type": "speed"
+  },
+  "30096": {
+    "rarity": 3,
+    "type": "power"
+  },
+  "30097": {
+    "rarity": 3,
+    "type": "wisdom"
+  },
+  "30098": {
+    "rarity": 3,
+    "type": "power"
+  },
+  "30099": {
+    "rarity": 3,
+    "type": "stamina"
+  },
+  "30100": {
+    "rarity": 3,
+    "type": "wisdom"
+  },
+  "30101": {
+    "rarity": 3,
+    "type": "speed"
+  },
+  "30102": {
+    "rarity": 3,
+    "type": "guts"
+  },
+  "30103": {
+    "rarity": 3,
+    "type": "wisdom"
+  },
+  "30104": {
+    "rarity": 3,
+    "type": "stamina"
+  },
+  "30105": {
+    "rarity": 3,
+    "type": "guts"
+  },
+  "30106": {
+    "rarity": 3,
+    "type": "power"
+  },
+  "30107": {
+    "rarity": 3,
+    "type": "speed"
+  },
+  "30108": {
+    "rarity": 3,
+    "type": "wisdom"
+  },
+  "30109": {
+    "rarity": 3,
+    "type": "guts"
+  },
+  "30110": {
+    "rarity": 3,
+    "type": "stamina"
+  },
+  "30111": {
+    "rarity": 3,
+    "type": "wisdom"
+  },
+  "30112": {
+    "rarity": 3,
+    "type": "guts"
+  },
+  "30113": {
+    "rarity": 3,
+    "type": "stamina"
+  },
+  "30114": {
+    "rarity": 3,
+    "type": "power"
+  },
+  "30115": {
+    "rarity": 3,
+    "type": "stamina"
+  },
+  "30116": {
+    "rarity": 3,
+    "type": "speed"
+  },
+  "30117": {
+    "rarity": 3,
+    "type": "guts"
+  },
+  "30118": {
+    "rarity": 3,
+    "type": "stamina"
+  },
+  "30119": {
+    "rarity": 3,
+    "type": "speed"
+  },
+  "30120": {
+    "rarity": 3,
+    "type": "guts"
+  },
+  "30121": {
+    "rarity": 3,
+    "type": "speed"
+  },
+  "30122": {
+    "rarity": 3,
+    "type": "speed"
+  },
+  "30123": {
+    "rarity": 3,
+    "type": "power"
+  },
+  "30124": {
+    "rarity": 3,
+    "type": "wisdom"
+  },
+  "30125": {
+    "rarity": 3,
+    "type": "stamina"
+  },
+  "30126": {
+    "rarity": 3,
+    "type": "guts"
+  },
+  "30127": {
+    "rarity": 3,
+    "type": "stamina"
+  },
+  "30128": {
+    "rarity": 3,
+    "type": "wisdom"
+  },
+  "30129": {
+    "rarity": 3,
+    "type": "power"
+  },
+  "30145": {
+    "rarity": 3,
+    "type": "power"
+  },
+  "30146": {
+    "rarity": 3,
+    "type": "wisdom"
+  }
+}

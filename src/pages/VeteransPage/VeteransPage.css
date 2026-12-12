@@ -1779,6 +1779,286 @@
   }
 }
 
+.support-card-filters {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--haku-border);
+}
+
+.support-card-filters--modal {
+  margin: 0 0 12px;
+  padding: 0;
+  border-top: none;
+}
+
+.support-card-filter-row {
+  display: flex;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.support-card-filter-row .best-combo-label {
+  min-width: 70px;
+  margin: 4px 0 0;
+}
+
+.support-card-search-controls {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.support-card-search-field {
+  flex: 1 1 320px;
+  min-width: 220px;
+}
+
+.support-card-trigger {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 48px;
+  padding: 4px 8px;
+  border: 1px solid var(--haku-border);
+  border-radius: var(--haku-radius);
+  background: var(--haku-bg-2);
+  color: var(--haku-text-primary);
+  text-align: left;
+  transition: border-color var(--haku-transition), box-shadow var(--haku-transition);
+}
+
+.support-card-trigger:hover,
+.support-card-trigger:focus-visible {
+  border-color: var(--haku-border-accent);
+  outline: none;
+  box-shadow: 0 0 0 2px rgba(102, 126, 234, 0.18);
+}
+
+.support-card-trigger-img {
+  width: 34px;
+  height: 42px;
+  object-fit: cover;
+  border-radius: 4px;
+  flex-shrink: 0;
+}
+
+.support-card-trigger-text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  flex: 1;
+  min-width: 0;
+}
+
+.support-card-trigger-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.84rem;
+  font-weight: 600;
+}
+
+.support-card-trigger-meta {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--haku-text-muted);
+  font-size: 0.7rem;
+}
+
+.support-card-placeholder {
+  flex: 1;
+  color: var(--haku-text-muted);
+  font-size: 0.82rem;
+}
+
+.support-card-caret {
+  margin-left: auto;
+  color: var(--haku-text-muted);
+  font-size: 0.8rem;
+  flex-shrink: 0;
+}
+
+.support-card-api-warning {
+  margin-top: 12px;
+  margin-bottom: 0;
+}
+
+.support-card-settings-button {
+  margin-left: 8px;
+}
+
+.support-card-results {
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--haku-border);
+}
+
+.support-card-results-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.support-card-result-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.support-card-result {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--haku-border);
+  border-radius: var(--haku-radius);
+  background: var(--haku-bg-2);
+}
+
+.support-card-result-img {
+  width: 46px;
+  height: 58px;
+  object-fit: cover;
+  border-radius: 4px;
+  flex-shrink: 0;
+}
+
+.support-card-result-main {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1;
+  min-width: 0;
+}
+
+.support-card-result-name {
+  color: var(--haku-text-primary);
+  font-size: 0.86rem;
+  font-weight: 700;
+}
+
+.support-card-result-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  color: var(--haku-text-muted);
+  font-size: 0.72rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.support-card-result-badge {
+  padding: 1px 6px;
+  border: 1px solid rgba(156, 204, 101, 0.4);
+  border-radius: 999px;
+  background: rgba(156, 204, 101, 0.12);
+  color: #9ccc65;
+  font-weight: 700;
+}
+
+.support-card-result-badge.open {
+  border-color: rgba(79, 195, 247, 0.4);
+  background: rgba(79, 195, 247, 0.12);
+  color: #4fc3f7;
+}
+
+.support-card-result-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.support-card-profile-link {
+  color: var(--haku-text-secondary);
+  font-size: 0.75rem;
+  text-decoration: none;
+}
+
+.support-card-profile-link:hover {
+  color: var(--haku-accent);
+}
+
+.support-card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 8px;
+}
+
+.support-card-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border: 1px solid var(--haku-border);
+  border-radius: 8px;
+  background: var(--haku-bg-2);
+  color: var(--haku-text-primary);
+  text-align: left;
+  min-width: 0;
+}
+
+.support-card-option:hover {
+  border-color: var(--haku-border-accent);
+}
+
+.support-card-option.selected {
+  border-color: var(--haku-accent);
+  background: rgba(102, 126, 234, 0.15);
+}
+
+.support-card-option img {
+  width: 40px;
+  height: 52px;
+  object-fit: cover;
+  border-radius: 4px;
+  flex-shrink: 0;
+}
+
+.support-card-option-text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+  flex: 1;
+}
+
+.support-card-option-name {
+  font-size: 0.82rem;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+
+.support-card-option-meta {
+  color: var(--haku-text-muted);
+  font-size: 0.7rem;
+}
+
+@media (max-width: 640px) {
+  .support-card-result {
+    align-items: flex-start;
+  }
+
+  .support-card-result-actions {
+    flex-direction: column;
+    align-items: flex-end;
+  }
+}
+
 .vet-best-combo-description {
   margin: 4px 0 0;
   color: var(--haku-text-secondary);
