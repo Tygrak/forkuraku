@@ -3,7 +3,8 @@ import { FactorItem, aggregateFactors, calculatePairAffinity, getFactorCategory 
 import { CustomScoringConfig, CustomScoreMode, PinkPresetKey, SkillSparkStyle, StarWeights, Veteran } from "./types";
 
 export const CUSTOM_SCORING_STORAGE_KEY = "hakuraku.veterans.customScoring.v1";
-export const CUSTOM_SCORING_CONFIG_VERSION = 5;
+export const CUSTOM_SCORING_CONFIG_VERSION = 6;
+const BREAK_THE_MOLD_PRESET_KEY = 20252;
 
 export type BlueStatDefinition = {
     key: string;
@@ -291,6 +292,7 @@ export const WHITE_SPARK_PRESETS_BY_STYLE: Record<SkillSparkStyle, WhiteSparkPre
         makePreset(20255, "High Speed", "T3"),
         makePreset(21028, "Earth's Blessing", "T3"),
         makePreset(20249, "Sharp Steps", "T3"),
+        makePreset(BREAK_THE_MOLD_PRESET_KEY, "Break the Mold", "T3"),
         makePreset(21026, "Sun's Blessing", "T3.5"),
         makePreset(20238, "Breakin' Out", "T3.5"),
         makePreset(20202, "Early Start", "T4"),
@@ -356,7 +358,52 @@ export const createDefaultCustomScoringConfig = (): CustomScoringConfig => ({
         late: buildStylePresetWeights("late"),
         end: buildStylePresetWeights("end"),
     },
+    skillSparkFlatScoring: false,
 });
+
+export const FLAT_SKILL_SPARK_STAR_MULTIPLIERS: StarWeights = [0.9, 1, 1.1];
+
+// Flat mode keeps the tier order but pulls the extremes toward the middle:
+// T0 sits just above Pseudo T0 (3.0), and T3–T4 sit just below T2 (2.0).
+const FLAT_TIER_TARGET_AVERAGES: Record<string, number> = {
+    T0: 3.2,
+    T3: 1.9,
+    "T3.5": 1.85,
+    T4: 1.8,
+};
+
+export const getWhiteSparkPresetTier = (
+    style: SkillSparkStyle,
+    key: number,
+): string | undefined => WHITE_SPARK_PRESET_BY_STYLE[style]?.get(key)?.tier;
+
+export const getEffectiveSkillSparkWeights = (
+    weights: StarWeights,
+    flatScoring: boolean,
+    tier?: string,
+): StarWeights => {
+    if (!flatScoring) return weights;
+
+    const rawAverage = (weights[0] + weights[1] + weights[2]) / 3;
+    if (rawAverage <= 0) return [0, 0, 0];
+
+    let base = rawAverage;
+    const targetAverage = tier ? FLAT_TIER_TARGET_AVERAGES[tier] : undefined;
+    const tierWeights = tier ? TIER_WEIGHTS[tier] : undefined;
+    if (targetAverage !== undefined && tierWeights) {
+        const tierAverage = (tierWeights[0] + tierWeights[1] + tierWeights[2]) / 3;
+        if (tierAverage > 0) {
+            base = rawAverage * (targetAverage / tierAverage);
+        }
+    }
+
+    const roundTwo = (value: number): number => Math.round((value + Number.EPSILON) * 100) / 100;
+    return [
+        roundTwo(base * FLAT_SKILL_SPARK_STAR_MULTIPLIERS[0]),
+        roundTwo(base * FLAT_SKILL_SPARK_STAR_MULTIPLIERS[1]),
+        roundTwo(base * FLAT_SKILL_SPARK_STAR_MULTIPLIERS[2]),
+    ];
+};
 
 const isFiniteNumber = (value: unknown): value is number =>
     typeof value === "number" && Number.isFinite(value);
@@ -535,6 +582,14 @@ const normalizeConfig = (value: unknown): CustomScoringConfig => {
         }
     }
 
+    if (sourceConfigVersion < 6) {
+        const endWeights = skillSparkWeights.end;
+        const breakTheMoldKey = String(BREAK_THE_MOLD_PRESET_KEY);
+        if (Object.prototype.hasOwnProperty.call(endWeights, breakTheMoldKey) === false) {
+            endWeights[breakTheMoldKey] = [...TIER_WEIGHTS.T3] as StarWeights;
+        }
+    }
+
     const skillSparkStyle = normalizeSkillSparkStyle(raw.skillSparkStyle);
     let pinkMultipliers = normalizeMultiplierRecord(
         raw.pinkMultipliers,
@@ -566,6 +621,7 @@ const normalizeConfig = (value: unknown): CustomScoringConfig => {
         affinityMaxMultiplier: normalizeNumber(raw.affinityMaxMultiplier, defaults.affinityMaxMultiplier),
         skillSparkStyle,
         skillSparkWeights,
+        skillSparkFlatScoring: raw.skillSparkFlatScoring === true,
     };
 };
 
@@ -669,9 +725,18 @@ export const getSparkScoreValue = (
                 ? config.scenarioPointsPerStar * factor.level
                 : 0;
         case 5: {
-            const key = String(Math.floor(factor.factorId / 100));
-            const weights = config.skillSparkWeights[config.skillSparkStyle]?.[key];
-            return weights ? pointsForStars(weights, factor.level) : 0;
+            const key = Math.floor(factor.factorId / 100);
+            const style = config.skillSparkStyle;
+            const weights = config.skillSparkWeights[style]?.[String(key)];
+            if (!weights) return 0;
+            return pointsForStars(
+                getEffectiveSkillSparkWeights(
+                    weights,
+                    config.skillSparkFlatScoring,
+                    getWhiteSparkPresetTier(style, key),
+                ),
+                factor.level,
+            );
         }
         default:
             return 0;
@@ -712,10 +777,16 @@ export const calculateCustomScore = (
         if (config.mode === "grandparent" && !isSelfFactor && !isGgpSkillSpark) continue;
 
         if (isGgpSkillSpark) {
-            const key = String(Math.floor(factor.factorId / 100));
-            const weights = config.skillSparkWeights[config.skillSparkStyle]?.[key];
+            const key = Math.floor(factor.factorId / 100);
+            const style = config.skillSparkStyle;
+            const weights = config.skillSparkWeights[style]?.[String(key)];
             if (weights) {
-                skillSparks += (weights[2] ?? 0) * 0.5;
+                const effective = getEffectiveSkillSparkWeights(
+                    weights,
+                    config.skillSparkFlatScoring,
+                    getWhiteSparkPresetTier(style, key),
+                );
+                skillSparks += (effective[2] ?? 0) * 0.5;
             }
             continue;
         }

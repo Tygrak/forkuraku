@@ -11,6 +11,7 @@ import {
     applyStylePinkPreset,
     createDefaultCustomScoringConfig,
     createPinkPresetMultipliers,
+    getEffectiveSkillSparkWeights,
     getWhiteSparkOptions,
 } from "./customScoring";
 import "./VeteransPage.css";
@@ -27,7 +28,8 @@ type TopLevelWeightsKey = "blueWeights" | "pinkWeights" | "uniqueWeights";
 const StarWeightInputs: React.FC<{
     weights: StarWeights;
     onChange: (index: number, value: string) => void;
-}> = ({ weights, onChange }) => (
+    disabled?: boolean;
+}> = ({ weights, onChange, disabled = false }) => (
     <>
         {[0, 1, 2].map(index => (
             <td key={index}>
@@ -37,6 +39,7 @@ const StarWeightInputs: React.FC<{
                     min={0}
                     step="any"
                     value={weights[index]}
+                    disabled={disabled}
                     onChange={e => onChange(index, e.target.value)}
                 />
             </td>
@@ -486,6 +489,22 @@ const CustomScoringPanel: React.FC<CustomScoringPanelProps> = ({
                         Presets are tiered separately for each running style from the community "Loop Skills" sheet.
                         Every style keeps its own editable white-spark weights.
                     </Form.Text>
+                    <Form.Check
+                        type="switch"
+                        id="custom-score-flat-skill-sparks"
+                        className="mb-1"
+                        label="Flat star weighting"
+                        checked={draft.skillSparkFlatScoring}
+                        onChange={e => setDraft(current => ({
+                            ...current,
+                            skillSparkFlatScoring: e.target.checked,
+                        }))}
+                    />
+                    <Form.Text className="text-muted d-block mb-2">
+                        {draft.skillSparkFlatScoring
+                            ? "Flat mode is active: T0 sits just above Pseudo T0, T3–T4 sit just below T2, and 1★/2★/3★ are flattened to 0.9× / 1× / 1.1×. Table values show the effective scoring weights."
+                            : "Tiered mode uses each preset's normal 1★/2★/3★ values. Enable flat star weighting to count listed skills more than star quality."}
+                    </Form.Text>
 
                     <div className="row g-2 mb-2">
                         <div className="col-sm-5 col-md-4">
@@ -586,7 +605,12 @@ const CustomScoringPanel: React.FC<CustomScoringPanelProps> = ({
                                 const keyString = String(key);
                                 const preset = currentPresetByKey.get(key);
                                 const label = preset?.label ?? optionLabelByKey.get(key) ?? `Skill spark ${key}`;
-                                const weights = currentStyleWeights[keyString] ?? [0, 0, 0];
+                                const configuredWeights = currentStyleWeights[keyString] ?? [0, 0, 0];
+                                const weights = getEffectiveSkillSparkWeights(
+                                    configuredWeights,
+                                    draft.skillSparkFlatScoring,
+                                    preset?.tier,
+                                );
 
                                 return (
                                     <tr key={key}>
@@ -598,6 +622,7 @@ const CustomScoringPanel: React.FC<CustomScoringPanelProps> = ({
                                         </td>
                                         <StarWeightInputs
                                             weights={weights}
+                                            disabled={draft.skillSparkFlatScoring}
                                             onChange={(index, value) => updateSkillWeights(key, index, value)}
                                         />
                                         <td>

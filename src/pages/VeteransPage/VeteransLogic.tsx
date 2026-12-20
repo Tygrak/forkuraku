@@ -15,9 +15,7 @@ const matchesFilter = (veteran: Veteran, filter: BaseFilter, categoryId: number)
 
     if (filter.type === 'Legacy') {
         const goldStars = matchingFactors.filter(f => f.isGold).reduce((sum, f) => sum + f.level, 0);
-        if (hasComplexSelection) {
-            return selectedStars.includes(goldStars);
-        }
+        // Legacy stars are a minimum threshold: 1★ includes 2★ and 3★ too.
         return selectedStars.some(stars => goldStars >= stars);
     } else {
         const totalStars = matchingFactors.reduce((sum, f) => sum + f.level, 0);

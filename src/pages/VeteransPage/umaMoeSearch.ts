@@ -1,7 +1,11 @@
 import { UMA_MOE_API_BASE } from "../../config/umaMoe";
 import UMDatabaseWrapper from "../../data/UMDatabaseWrapper";
 import { getFactorCategory } from "../../data/VeteransHelper";
-import { PINK_PRESETS } from "./customScoring";
+import {
+    PINK_PRESETS,
+    getEffectiveSkillSparkWeights,
+    getWhiteSparkPresetTier,
+} from "./customScoring";
 import { BaseFilter, CustomScoringConfig, Veteran, getFilterStats, getFilterStarOptions } from "./types";
 
 type UmaMoeInheritance = {
@@ -263,10 +267,18 @@ const getPreferredWhiteSparks = (
     const styleWeights = config.skillSparkWeights[config.skillSparkStyle] ?? {};
 
     return Object.entries(styleWeights)
-        .map(([key, weights]) => ({
-            presetKey: Number(key),
-            priority: Math.max(0, Math.round(weights[2] ?? 0)),
-        }))
+        .map(([key, weights]) => {
+            const presetKey = Number(key);
+            const effective = getEffectiveSkillSparkWeights(
+                weights,
+                config.skillSparkFlatScoring,
+                getWhiteSparkPresetTier(config.skillSparkStyle, presetKey),
+            );
+            return {
+                presetKey,
+                priority: Math.max(0, Math.round(effective[2] ?? 0)),
+            };
+        })
         .filter(entry => Number.isFinite(entry.presetKey) && entry.presetKey > 0 && entry.priority > 0)
         .sort((a, b) => b.priority - a.priority);
 };

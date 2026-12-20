@@ -129,6 +129,8 @@ export type CustomScoringConfig = {
     affinityMaxMultiplier: number;
     skillSparkStyle: SkillSparkStyle;
     skillSparkWeights: Record<SkillSparkStyle, Record<string, StarWeights>>;
+    /** Flatten 1★/2★/3★ differences so having listed skills matters more than star quality. */
+    skillSparkFlatScoring: boolean;
 };
 
 export type OptimizerConfig = {

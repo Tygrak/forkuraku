@@ -10,8 +10,12 @@ import {
 import UMDatabaseWrapper from "../../data/UMDatabaseWrapper";
 import { getGuaranteedCardSkills, getGuaranteedCharacterSkills } from "../../data/GameToraCharacterSkills";
 import { AptitudeGrade, getCardBaseAptitudes, getCharacterBaseAptitudes } from "../../data/GameToraCharacterAptitudes";
-import { getSparkScoreValue } from "./customScoring";
-import { CustomScoringConfig, Veteran } from "./types";
+import {
+    getEffectiveSkillSparkWeights,
+    getSparkScoreValue,
+    getWhiteSparkPresetTier,
+} from "./customScoring";
+import { CustomScoringConfig, SkillSparkStyle, Veteran } from "./types";
 
 export type AptitudeGroup = "Ground" | "Distance" | "Strategy";
 
@@ -781,10 +785,15 @@ const getWhiteSkillValueByName = (
     let value = 0;
 
     // Target-guaranteed skills should still appear when they are not in the active style preset.
-    for (const styleWeights of Object.values(config.skillSparkWeights)) {
+    for (const [style, styleWeights] of Object.entries(config.skillSparkWeights)) {
         const weights = styleWeights?.[String(factorKey)];
         if (weights) {
-            value = Math.max(value, weights[2] ?? 0);
+            const effective = getEffectiveSkillSparkWeights(
+                weights,
+                config.skillSparkFlatScoring,
+                getWhiteSparkPresetTier(style as SkillSparkStyle, factorKey),
+            );
+            value = Math.max(value, effective[2] ?? 0);
         }
     }
 
