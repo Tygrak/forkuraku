@@ -2,7 +2,6 @@ import { UMA_MOE_API_BASE } from "../../config/umaMoe";
 import UMDatabaseWrapper from "../../data/UMDatabaseWrapper";
 import { getFactorCategory } from "../../data/VeteransHelper";
 import {
-    PINK_PRESETS,
     getEffectiveSkillSparkWeights,
     getWhiteSparkPresetTier,
 } from "./customScoring";
@@ -217,10 +216,13 @@ const getFactorPresetKey = (category: number, name: string): number | null => {
     return bestKey;
 };
 
-const buildFilterFactorIds = (category: number, filters: BaseFilter[]): string[] => {
+const buildFilterFactorIds = (
+    category: number,
+    filters: BaseFilter[],
+    maxStars: number,
+): string[] => {
     if (filters.length === 0) return [];
 
-    const maxStars = category === 1 ? 3 : 9;
     const ids: string[] = [];
 
     for (const filter of filters) {
@@ -254,7 +256,10 @@ const appendFilterParams = (
     mainParentParam: string,
 ) => {
     for (const filter of filters) {
-        const ids = buildFilterFactorIds(category, [filter]);
+        // uma.moe stores Legacy (main parent) factor levels as 1-3★; Total
+        // lineage factor levels can reach 9★.
+        const maxStars = filter.type === "Legacy" ? 3 : 9;
+        const ids = buildFilterFactorIds(category, [filter], maxStars);
         if (ids.length === 0) continue;
 
         params.append(filter.type === "Legacy" ? mainParentParam : totalParam, ids.join(","));
@@ -283,18 +288,6 @@ const getPreferredWhiteSparks = (
         .sort((a, b) => b.priority - a.priority);
 };
 
-const getPresetDistancePinkSparks = (config: CustomScoringConfig): number[] => {
-    if (config.pinkPreset === "custom") return [];
-
-    const preset = PINK_PRESETS.find(item => item.key === config.pinkPreset);
-    if (!preset) return [];
-
-    const distanceKey = Number(preset.distanceKey);
-    if (!Number.isFinite(distanceKey)) return [];
-
-    return Array.from({ length: 9 }, (_, index) => distanceKey * 100 + index + 1);
-};
-
 export const buildUmaMoeSearchParams = (
     config: CustomScoringConfig,
     parentCardIds: number[],
@@ -318,11 +311,6 @@ export const buildUmaMoeSearchParams = (
             "lineage_white_priorities",
             preferredWhiteSparks.map(entry => `${entry.presetKey}:${entry.priority}`).join(","),
         );
-    }
-
-    const distantPinkSparks = getPresetDistancePinkSparks(config);
-    if (distantPinkSparks.length > 0) {
-        params.set("pink_sparks", distantPinkSparks.join(","));
     }
 
     appendFilterParams(params, filters.blues, 1, "blue_sparks", "main_parent_blue_sparks");
