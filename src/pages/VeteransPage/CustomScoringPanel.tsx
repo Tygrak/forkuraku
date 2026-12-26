@@ -443,9 +443,31 @@ const CustomScoringPanel: React.FC<CustomScoringPanelProps> = ({
                         </div>
                     ))}
                     <Form.Text className="text-muted">
-                        Changing the white-spark preset style sets all style pinks to 0 except that style, which
-                        stays at 0.5×.
+                        Changing the white-spark preset style sets all style pinks to 0; running-style presets
+                        keep that style pink at 0.5×, while Debuffer leaves all style pinks at 0.
                     </Form.Text>
+                    <div className="row g-2 mt-2 mb-1">
+                        <div className="col-sm-5 col-md-4">
+                            <Form.Label className="opt-label-bold">Off-style pink penalty</Form.Label>
+                            <Form.Control
+                                type="number"
+                                size="sm"
+                                min={0}
+                                step="any"
+                                value={draft.otherStylePinkPenalty}
+                                onChange={e => setDraft(current => ({
+                                    ...current,
+                                    otherStylePinkPenalty: parseWeight(e.target.value),
+                                }))}
+                            />
+                        </div>
+                        <div className="col-sm-7 col-md-8 d-flex align-items-end">
+                            <Form.Text className="text-muted">
+                                Deducts this many points for each pink style spark other than the active preset
+                                style anywhere in the lineage. Default is 3; 0 disables.
+                            </Form.Text>
+                        </div>
+                    </div>
 
                     <div className="custom-score-section-title">Unique and scenario sparks</div>
                     <Table size="sm" bordered className="custom-score-table">
@@ -486,7 +508,8 @@ const CustomScoringPanel: React.FC<CustomScoringPanelProps> = ({
 
                     <div className="custom-score-section-title">White skill sparks</div>
                     <Form.Text className="text-muted d-block mb-2">
-                        Presets are tiered separately for each running style from the community "Loop Skills" sheet.
+                        Presets are tiered separately for each running style from the community "Loop Skills" sheet,
+                        plus a Debuffer preset containing the Subdued, Flustered, and Hesitant debuff skills at T1.
                         Every style keeps its own editable white-spark weights.
                     </Form.Text>
                     <Form.Check

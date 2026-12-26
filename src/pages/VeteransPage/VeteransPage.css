@@ -2568,6 +2568,15 @@
   font-size: 0.68rem;
 }
 
+.best-combo-parent-custom-whites {
+  font-variant-numeric: tabular-nums;
+}
+
+.best-combo-parent-custom-whites.has-sparks {
+  color: #9ccc65;
+  font-weight: 600;
+}
+
 .best-combo-plus {
   color: var(--haku-text-muted);
   font-weight: 700;

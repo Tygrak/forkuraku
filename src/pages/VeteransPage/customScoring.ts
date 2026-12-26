@@ -3,8 +3,9 @@ import { FactorItem, aggregateFactors, calculatePairAffinity, getFactorCategory 
 import { CustomScoringConfig, CustomScoreMode, PinkPresetKey, SkillSparkStyle, StarWeights, Veteran } from "./types";
 
 export const CUSTOM_SCORING_STORAGE_KEY = "hakuraku.veterans.customScoring.v1";
-export const CUSTOM_SCORING_CONFIG_VERSION = 6;
+export const CUSTOM_SCORING_CONFIG_VERSION = 7;
 const BREAK_THE_MOLD_PRESET_KEY = 20252;
+const DEBUFFER_T3_PRESET_KEYS = [20083, 20089, 20091, 20093, 20094];
 
 export type BlueStatDefinition = {
     key: string;
@@ -58,7 +59,7 @@ export const PINK_PRESETS: PinkPresetDefinition[] = [
 
 const PINK_PRESET_BY_KEY = new Map(PINK_PRESETS.map(preset => [preset.key, preset]));
 
-const STYLE_PINK_KEY: Record<SkillSparkStyle, string> = {
+const STYLE_PINK_KEY: Partial<Record<SkillSparkStyle, string>> = {
     front: "21",
     pace: "22",
     late: "23",
@@ -76,7 +77,10 @@ export const applyStylePinkPreset = (
             next[definition.key] = 0;
         }
     }
-    next[STYLE_PINK_KEY[style]] = 0.5;
+    const stylePinkKey = STYLE_PINK_KEY[style];
+    if (stylePinkKey) {
+        next[stylePinkKey] = 0.5;
+    }
     return next;
 };
 
@@ -127,6 +131,7 @@ export const SKILL_SPARK_STYLE_DEFINITIONS: Array<{ key: SkillSparkStyle; label:
     { key: "pace", label: "Pace Chaser" },
     { key: "late", label: "Late Surger" },
     { key: "end", label: "End Closer" },
+    { key: "debuffer", label: "Debuffer" },
 ];
 
 const TIER_WEIGHTS: Record<string, StarWeights> = {
@@ -308,6 +313,20 @@ export const WHITE_SPARK_PRESETS_BY_STYLE: Record<SkillSparkStyle, WhiteSparkPre
         makePreset(20065, "Sprinting Gear", "Other"),
         makePreset(20260, "Ignition", "Other"),
     ],
+    debuffer: [
+        makePreset(20083, "Subdued Front Runners", "T3"),
+        makePreset(20084, "Flustered Front Runners", "T1"),
+        makePreset(20085, "Hesitant Front Runners", "T1"),
+        makePreset(20086, "Subdued Pace Chasers", "T1"),
+        makePreset(20087, "Flustered Pace Chasers", "T1"),
+        makePreset(20088, "Hesitant Pace Chasers", "T1"),
+        makePreset(20089, "Subdued Late Surgers", "T3"),
+        makePreset(20090, "Flustered Late Surgers", "T1"),
+        makePreset(20091, "Hesitant Late Surgers", "T3"),
+        makePreset(20092, "Subdued End Closers", "T1"),
+        makePreset(20093, "Flustered End Closers", "T3"),
+        makePreset(20094, "Hesitant End Closers", "T3"),
+    ],
 };
 
 const toPresetMap = (presets: WhiteSparkPreset[]): Map<number, WhiteSparkPreset> =>
@@ -318,6 +337,7 @@ export const WHITE_SPARK_PRESET_BY_STYLE: Record<SkillSparkStyle, Map<number, Wh
     pace: toPresetMap(WHITE_SPARK_PRESETS_BY_STYLE.pace),
     late: toPresetMap(WHITE_SPARK_PRESETS_BY_STYLE.late),
     end: toPresetMap(WHITE_SPARK_PRESETS_BY_STYLE.end),
+    debuffer: toPresetMap(WHITE_SPARK_PRESETS_BY_STYLE.debuffer),
 };
 
 const buildStylePresetWeights = (style: SkillSparkStyle): Record<string, StarWeights> =>
@@ -357,8 +377,10 @@ export const createDefaultCustomScoringConfig = (): CustomScoringConfig => ({
         pace: buildStylePresetWeights("pace"),
         late: buildStylePresetWeights("late"),
         end: buildStylePresetWeights("end"),
+        debuffer: buildStylePresetWeights("debuffer"),
     },
     skillSparkFlatScoring: false,
+    otherStylePinkPenalty: 3,
 });
 
 export const FLAT_SKILL_SPARK_STAR_MULTIPLIERS: StarWeights = [0.9, 1, 1.1];
@@ -405,6 +427,30 @@ export const getEffectiveSkillSparkWeights = (
     ];
 };
 
+export const getOffStylePinkPenalty = (
+    factors: Iterable<Pick<FactorItem, "category" | "factorId" | "level">>,
+    config: CustomScoringConfig,
+): number => {
+    if (config.otherStylePinkPenalty <= 0) return 0;
+
+    const activeStyleKey = STYLE_PINK_KEY[config.skillSparkStyle];
+    if (!activeStyleKey) return 0;
+
+    const activeStyleKeyNumber = Number(activeStyleKey);
+    let count = 0;
+
+    for (const factor of factors) {
+        if (factor.category !== 2) continue;
+
+        const key = Math.floor(factor.factorId / 100);
+        if (key < 21 || key > 24 || key === activeStyleKeyNumber) continue;
+
+        count += 1;
+    }
+
+    return count * config.otherStylePinkPenalty;
+};
+
 const isFiniteNumber = (value: unknown): value is number =>
     typeof value === "number" && Number.isFinite(value);
 
@@ -425,7 +471,9 @@ const normalizeMode = (value: unknown): CustomScoreMode =>
     value === "grandparent" ? "grandparent" : "parent";
 
 const normalizeSkillSparkStyle = (value: unknown): SkillSparkStyle => {
-    if (value === "pace" || value === "late" || value === "end") return value;
+    if (value === "pace" || value === "late" || value === "end" || value === "debuffer") {
+        return value;
+    }
     return "front";
 };
 
@@ -590,6 +638,21 @@ const normalizeConfig = (value: unknown): CustomScoringConfig => {
         }
     }
 
+    if (sourceConfigVersion < 7) {
+        const debufferWeights = skillSparkWeights.debuffer;
+        for (const presetKey of DEBUFFER_T3_PRESET_KEYS) {
+            const key = String(presetKey);
+            const current = debufferWeights[key];
+            if (
+                current
+                && current.length === 3
+                && current.every((value, index) => value === TIER_WEIGHTS.T1[index])
+            ) {
+                debufferWeights[key] = [...TIER_WEIGHTS.T3] as StarWeights;
+            }
+        }
+    }
+
     const skillSparkStyle = normalizeSkillSparkStyle(raw.skillSparkStyle);
     let pinkMultipliers = normalizeMultiplierRecord(
         raw.pinkMultipliers,
@@ -622,6 +685,10 @@ const normalizeConfig = (value: unknown): CustomScoringConfig => {
         skillSparkStyle,
         skillSparkWeights,
         skillSparkFlatScoring: raw.skillSparkFlatScoring === true,
+        otherStylePinkPenalty: Math.max(
+            0,
+            normalizeNumber(raw.otherStylePinkPenalty, defaults.otherStylePinkPenalty),
+        ),
     };
 };
 
@@ -751,6 +818,7 @@ export type CustomScoreBreakdown = {
     uniques: number;
     scenarios: number;
     skillSparks: number;
+    otherStylePenalty: number;
     parentSelfMultiplier: number;
     affinity: number;
     maxAffinity: number;
@@ -767,8 +835,10 @@ export const calculateCustomScore = (
     let uniques = 0;
     let scenarios = 0;
     let skillSparks = 0;
+    const factors = aggregateFactors(veteran);
+    const otherStylePenalty = getOffStylePinkPenalty(factors, config);
 
-    for (const factor of aggregateFactors(veteran)) {
+    for (const factor of factors) {
         const isSelfFactor = factor.sourceSlot === "self";
         const isGgpSkillSpark = config.mode === "grandparent"
             && !isSelfFactor
@@ -832,7 +902,7 @@ export const calculateCustomScore = (
             + (config.affinityMaxMultiplier - config.affinityMinMultiplier) * affinityRatio
         : 1;
 
-    const total = Math.round(base * affinityMultiplier * 100) / 100;
+    const total = Math.round((base * affinityMultiplier - otherStylePenalty) * 100) / 100;
 
     return {
         total,
@@ -842,6 +912,7 @@ export const calculateCustomScore = (
         uniques,
         scenarios,
         skillSparks,
+        otherStylePenalty,
         parentSelfMultiplier: config.parentSelfMultiplier,
         affinity,
         maxAffinity,

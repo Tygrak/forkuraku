@@ -12,6 +12,7 @@ import { getGuaranteedCardSkills, getGuaranteedCharacterSkills } from "../../dat
 import { AptitudeGrade, getCardBaseAptitudes, getCharacterBaseAptitudes } from "../../data/GameToraCharacterAptitudes";
 import {
     getEffectiveSkillSparkWeights,
+    getOffStylePinkPenalty,
     getSparkScoreValue,
     getWhiteSparkPresetTier,
 } from "./customScoring";
@@ -193,6 +194,7 @@ export type BestComboScoreBreakdown = {
     sTargets: number;
     sparks: number;
     stats: number;
+    otherStylePenalty: number;
     total: number;
     statGains: StatGainBreakdown;
     statSources: StatSourceBreakdownMap;
@@ -727,12 +729,17 @@ const getComboScore = (
         return total + statGains[stat] * multiplier;
     }, 0);
     const stats = statScore * weights.stat;
+    const otherStylePenalty = getOffStylePinkPenalty(
+        [...first.allFactors, ...second.allFactors],
+        customConfig,
+    );
 
     return {
         sTargets,
         sparks,
         stats,
-        total: sTargets + sparks + stats,
+        otherStylePenalty,
+        total: sTargets + sparks + stats - otherStylePenalty,
         statGains,
         statSources,
     };
@@ -808,7 +815,14 @@ const getGpSkillScore = (
     customConfig: CustomScoringConfig,
     weights: BestComboScoreWeights,
     guaranteedTargetSkills: Set<string>,
-): { score: number; skillScore: number; blueScore: number; pinkScore: number; skills: GpSkillChance[] } => {
+): {
+    score: number;
+    skillScore: number;
+    blueScore: number;
+    pinkScore: number;
+    otherStylePenalty: number;
+    skills: GpSkillChance[];
+} => {
     const groups = new Map<string, {
         nonePerInheritance: number;
         value: number;
@@ -918,12 +932,17 @@ const getGpSkillScore = (
     }
     blueScore *= weights.parentBlue;
     pinkScore *= weights.parentPink;
+    const otherStylePenalty = getOffStylePinkPenalty(
+        [...first.allFactors, ...second.allFactors],
+        customConfig,
+    );
 
     return {
-        score: skillScore + blueScore + pinkScore,
+        score: skillScore + blueScore + pinkScore - otherStylePenalty,
         skillScore,
         blueScore,
         pinkScore,
+        otherStylePenalty,
         skills,
     };
 };
@@ -1115,8 +1134,13 @@ export const evaluateBestCombos = (
                         gpPinkScore = gpScore.pinkScore;
                         return {
                             sTargets: 0,
-                            sparks: gpScore.skillScore + gpScore.blueScore + gpScore.pinkScore + gpAptitudeScore,
+                            sparks: gpScore.skillScore
+                                + gpScore.blueScore
+                                + gpScore.pinkScore
+                                + gpAptitudeScore
+                                - gpScore.otherStylePenalty,
                             stats: 0,
+                            otherStylePenalty: gpScore.otherStylePenalty,
                             total: gpScore.score + gpAptitudeScore,
                             statGains: createStatGains(),
                             statSources: createStatSources(),
@@ -1136,6 +1160,7 @@ export const evaluateBestCombos = (
                     sTargets: 0,
                     sparks: 0,
                     stats: 0,
+                    otherStylePenalty: 0,
                     total: 0,
                     statGains: createStatGains(),
                     statSources: createStatSources(),

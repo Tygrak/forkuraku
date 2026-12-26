@@ -106,6 +106,7 @@ const QuickStartPanel = ({
         () => buildQuickStartPlan(targetCardId, pinkPreset, skillSparkStyle, autoStyleSparks),
         [targetCardId, pinkPreset, skillSparkStyle, autoStyleSparks],
     );
+    const hasStyleAptitudePreset = skillSparkStyle !== "debuffer";
 
     const handleSearch = () => {
         if (!plan || targetCardId === null) return;
@@ -270,7 +271,8 @@ const QuickStartPanel = ({
                         type="switch"
                         id="quick-start-auto-style-sparks"
                         label="Auto-select style sparks"
-                        checked={autoStyleSparks}
+                        checked={hasStyleAptitudePreset && autoStyleSparks}
+                        disabled={!hasStyleAptitudePreset}
                         onChange={event => {
                             const enabled = event.target.checked;
                             setAutoStyleSparks(enabled);
@@ -282,8 +284,9 @@ const QuickStartPanel = ({
                         }}
                     />
                     <p className="best-combo-hint">
-                        When enabled, adds the selected style aptitude to the S targets and direct-parent
-                        pink filters if it starts below A.
+                        {hasStyleAptitudePreset
+                            ? "When enabled, adds the selected style aptitude to the S targets and direct-parent pink filters if it starts below A."
+                            : "Debuffer has no running-style aptitude to auto-select."}
                     </p>
                 </div>
             </div>

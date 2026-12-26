@@ -102,7 +102,7 @@ export type SparkDisplayMode = 'separate' | 'combined' | 'gp';
 export type StarWeights = [number, number, number];
 
 export type CustomScoreMode = 'parent' | 'grandparent';
-export type SkillSparkStyle = 'front' | 'pace' | 'late' | 'end';
+export type SkillSparkStyle = 'front' | 'pace' | 'late' | 'end' | 'debuffer';
 export type PinkPresetKey =
     | 'custom'
     | 'turf-sprint'
@@ -131,6 +131,8 @@ export type CustomScoringConfig = {
     skillSparkWeights: Record<SkillSparkStyle, Record<string, StarWeights>>;
     /** Flatten 1★/2★/3★ differences so having listed skills matters more than star quality. */
     skillSparkFlatScoring: boolean;
+    /** Points deducted for each pink spark of a running style other than the active preset style. */
+    otherStylePinkPenalty: number;
 };
 
 export type OptimizerConfig = {

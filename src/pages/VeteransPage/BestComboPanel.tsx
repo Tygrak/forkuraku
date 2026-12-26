@@ -108,6 +108,26 @@ const getParentLabel = (veteran: Veteran): string =>
 const formatPercent = (value: number | null): string =>
     value === null ? "—" : `${value.toFixed(1)}%`;
 
+const countDirectParentCustomWhiteSparks = (
+    breakdown: ExpectedSpark[],
+    scoringConfig: CustomScoringConfig,
+): number => {
+    const styleWeights = scoringConfig.skillSparkWeights[scoringConfig.skillSparkStyle] ?? {};
+    const matchedKeys = new Set<number>();
+
+    for (const entry of breakdown) {
+        if (entry.category !== 5 || entry.sourceSlot !== "self") continue;
+
+        const key = Math.floor(entry.factorId / 100);
+        const weights = styleWeights[String(key)];
+        if (!weights || !weights.some(weight => weight > 0)) continue;
+
+        matchedKeys.add(key);
+    }
+
+    return matchedKeys.size;
+};
+
 const formatStatBreakdown = (sources: StatSourceBreakdown): string => [
     `Blue initial: +${sources.blueInitial.toFixed(1)}`,
     `Blue mid-run: +${sources.blueMid.toFixed(1)}`,
@@ -670,30 +690,40 @@ const BestComboPanel = ({
         }));
     };
 
-    const renderParent = (veteran: Veteran, slot: "p1" | "p2", breakdown: ExpectedSpark[]) => (
-        <div className="best-combo-parent" key={`${slot}-${veteran.trained_chara_id}`}>
-            <img
-                className="best-combo-parent-img"
-                src={getCharaImageUrl(veteran.card_id)}
-                alt={getParentLabel(veteran)}
-                onError={event => { (event.target as HTMLImageElement).style.opacity = "0"; }}
-            />
-            <div className="best-combo-parent-copy">
-                <span className="best-combo-parent-name">{getParentLabel(veteran)}</span>
-                <span className="best-combo-parent-meta">
-                    Rank {getRankGradeLabel(veteran.rank)}, {veteran.rank_score.toLocaleString()} pts
-                </span>
-                <ParentOwnedSparkSummary breakdown={breakdown} config={config} />
-                <SparkBreakdownDetails breakdown={breakdown} config={config} />
-                {moeVeteranSet.has(veteran) && (
-                    <div className="best-combo-parent-moe-row">
-                        <span className="best-combo-moe-badge">uma.moe</span>
-                        <MoeFriendCodeButton veteran={veteran} />
-                    </div>
-                )}
+    const renderParent = (veteran: Veteran, slot: "p1" | "p2", breakdown: ExpectedSpark[]) => {
+        const customWhiteSparkCount = countDirectParentCustomWhiteSparks(breakdown, scoringConfig);
+
+        return (
+            <div className="best-combo-parent" key={`${slot}-${veteran.trained_chara_id}`}>
+                <img
+                    className="best-combo-parent-img"
+                    src={getCharaImageUrl(veteran.card_id)}
+                    alt={getParentLabel(veteran)}
+                    onError={event => { (event.target as HTMLImageElement).style.opacity = "0"; }}
+                />
+                <div className="best-combo-parent-copy">
+                    <span className="best-combo-parent-name">{getParentLabel(veteran)}</span>
+                    <span className="best-combo-parent-meta">
+                        Rank {getRankGradeLabel(veteran.rank)}, {veteran.rank_score.toLocaleString()} pts
+                    </span>
+                    <span
+                        className={`best-combo-parent-meta best-combo-parent-custom-whites${customWhiteSparkCount > 0 ? " has-sparks" : ""}`}
+                        title="Direct parent's white skill sparks that are on the active custom scoring preset list."
+                    >
+                        Preset whites: {customWhiteSparkCount}
+                    </span>
+                    <ParentOwnedSparkSummary breakdown={breakdown} config={config} />
+                    <SparkBreakdownDetails breakdown={breakdown} config={config} />
+                    {moeVeteranSet.has(veteran) && (
+                        <div className="best-combo-parent-moe-row">
+                            <span className="best-combo-moe-badge">uma.moe</span>
+                            <MoeFriendCodeButton veteran={veteran} />
+                        </div>
+                    )}
+                </div>
             </div>
-        </div>
-    );
+        );
+    };
 
     return (
         <section className="vet-panel-card vet-best-combo-panel">
@@ -1342,7 +1372,7 @@ const BestComboPanel = ({
                                                         <>
                                                             <div
                                                                 className="best-combo-chance-row best-combo-chance-row--score"
-                                                                title="Σ skill value × inherit chance × spawn chance × parent bonus + parent blue score + parent pink score + GP aptitude spark bonus"
+                                                                title="Σ skill value × inherit chance × spawn chance × parent bonus + parent blue score + parent pink score + GP aptitude spark bonus - off-style pink penalty"
                                                             >
                                                                 <span className="best-combo-chance-label">GP score</span>
                                                                 <strong className="best-combo-chance-value">
@@ -1355,6 +1385,9 @@ const BestComboPanel = ({
                                                                 <span>Pinks {result.gpPinkScore.toFixed(1)}</span>
                                                                 {result.gpAptitudeScore > 0 && (
                                                                     <span>Aptitudes {result.gpAptitudeScore.toFixed(1)}</span>
+                                                                )}
+                                                                {result.scoreBreakdown.otherStylePenalty > 0 && (
+                                                                    <span>Off-style -{result.scoreBreakdown.otherStylePenalty.toFixed(1)}</span>
                                                                 )}
                                                             </div>
                                                         </>
@@ -1406,7 +1439,7 @@ const BestComboPanel = ({
                                                             )}
                                                             <div
                                                                 className="best-combo-chance-row best-combo-chance-row--score"
-                                                                title={`Aptitude S ${result.scoreBreakdown.sTargets.toFixed(1)} + sparks ${result.scoreBreakdown.sparks.toFixed(1)} + stats ${result.scoreBreakdown.stats.toFixed(1)}`}
+                                                                title={`Aptitude S ${result.scoreBreakdown.sTargets.toFixed(1)} + sparks ${result.scoreBreakdown.sparks.toFixed(1)} + stats ${result.scoreBreakdown.stats.toFixed(1)} - off-style ${result.scoreBreakdown.otherStylePenalty.toFixed(1)}`}
                                                             >
                                                                 <span className="best-combo-chance-label">Inherit score</span>
                                                                 <strong className="best-combo-chance-value">
@@ -1417,6 +1450,9 @@ const BestComboPanel = ({
                                                                 <span>Aptitude S {result.scoreBreakdown.sTargets.toFixed(1)}</span>
                                                                 <span>Sparks {result.scoreBreakdown.sparks.toFixed(1)}</span>
                                                                 <span>Stats {result.scoreBreakdown.stats.toFixed(1)}</span>
+                                                                {result.scoreBreakdown.otherStylePenalty > 0 && (
+                                                                    <span>Off-style -{result.scoreBreakdown.otherStylePenalty.toFixed(1)}</span>
+                                                                )}
                                                             </div>
                                                         </>
                                                     )}

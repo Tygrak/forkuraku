@@ -14,7 +14,7 @@ const GRADE_UP_STARS = [0, 1, 4, 7, 10] as const;
 const MAX_FACTOR_SLOTS = 6;
 const A_GRADE_INDEX = 6;
 const APTITUDE_INDEX_BY_KEY = new Map(APTITUDE_OPTIONS.map((option, index) => [option.key, index]));
-const STYLE_APTITUDE_KEY: Record<SkillSparkStyle, number> = {
+const STYLE_APTITUDE_KEY: Partial<Record<SkillSparkStyle, number>> = {
     front: 21,
     pace: 22,
     late: 23,
@@ -33,8 +33,9 @@ export const getQuickStartDirectPinkKeys = (
     if (!preset) return [];
 
     const keys = [Number(preset.surfaceKey), Number(preset.distanceKey)];
-    if (autoStyleSparks) {
-        keys.push(STYLE_APTITUDE_KEY[skillSparkStyle]);
+    const styleKey = autoStyleSparks ? STYLE_APTITUDE_KEY[skillSparkStyle] : undefined;
+    if (styleKey !== undefined) {
+        keys.push(styleKey);
     }
     return keys;
 };
@@ -133,7 +134,7 @@ export const buildQuickStartPlan = (
     const styleKey = STYLE_APTITUDE_KEY[skillSparkStyle];
     const surfaceBase = getAptitudeBase(targetCardId, surfaceKey);
     const distanceBase = getAptitudeBase(targetCardId, distanceKey);
-    const styleBase = getAptitudeBase(targetCardId, styleKey);
+    const styleBase = styleKey === undefined ? null : getAptitudeBase(targetCardId, styleKey);
     if (!surfaceBase || !distanceBase) return null;
 
     // Add the chosen running style only when auto-selection is enabled and it
@@ -194,7 +195,9 @@ export const buildQuickStartPlan = (
     const entries = [
         { plan: surface, aptitudeKey: surfaceKey, id: "quick-surface" },
         { plan: distance, aptitudeKey: distanceKey, id: "quick-distance" },
-        ...(style ? [{ plan: style, aptitudeKey: styleKey, id: "quick-style" }] : []),
+        ...(style && styleKey !== undefined
+            ? [{ plan: style, aptitudeKey: styleKey, id: "quick-style" }]
+            : []),
     ];
 
     const conditions: BestComboCondition[] = entries
