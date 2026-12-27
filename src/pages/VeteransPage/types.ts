@@ -105,6 +105,8 @@ export type CustomScoreMode = 'parent' | 'grandparent';
 export type SkillSparkStyle = 'front' | 'pace' | 'late' | 'end' | 'debuffer';
 export type PinkPresetKey =
     | 'custom'
+    | 'generic'
+    | 'generic-gp'
     | 'turf-sprint'
     | 'dirt-sprint'
     | 'turf-mile'
@@ -122,6 +124,8 @@ export type CustomScoringConfig = {
     blueMultipliers: Record<string, number>;
     pinkWeights: StarWeights;
     pinkMultipliers: Record<string, number>;
+    /** Pink multipliers applied to the veteran's two parents (succession GP slots). */
+    gpPinkMultipliers: Record<string, number>;
     pinkPreset: PinkPresetKey;
     uniqueWeights: StarWeights;
     scenarioPointsPerStar: number;

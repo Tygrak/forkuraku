@@ -1,6 +1,6 @@
 import UMDatabaseWrapper from "../../data/UMDatabaseWrapper";
 import { isPlayableCharacter } from "../../data/GameToraCharacterSkills";
-import { PINK_PRESETS, PINK_TYPE_DEFINITIONS, SKILL_SPARK_STYLE_DEFINITIONS } from "./customScoring";
+import { TRACK_PINK_PRESETS, PINK_TYPE_DEFINITIONS, SKILL_SPARK_STYLE_DEFINITIONS } from "./customScoring";
 import { QuickStartMode } from "./quickStart";
 import { PinkPresetKey, SkillSparkStyle } from "./types";
 
@@ -19,7 +19,7 @@ export type QuickStartRememberedState = {
 };
 
 const PINK_KEYS = new Set(PINK_TYPE_DEFINITIONS.map(definition => Number(definition.key)));
-const PRESET_KEYS = new Set(PINK_PRESETS.map(preset => preset.key));
+const PRESET_KEYS = new Set(TRACK_PINK_PRESETS.map(preset => preset.key));
 const STYLE_KEYS = new Set(SKILL_SPARK_STYLE_DEFINITIONS.map(style => style.key));
 
 const normalizeCardId = (value: unknown): number | null => {

@@ -3,7 +3,7 @@ import { FactorItem, aggregateFactors, calculatePairAffinity, getFactorCategory 
 import { CustomScoringConfig, CustomScoreMode, PinkPresetKey, SkillSparkStyle, StarWeights, Veteran } from "./types";
 
 export const CUSTOM_SCORING_STORAGE_KEY = "hakuraku.veterans.customScoring.v1";
-export const CUSTOM_SCORING_CONFIG_VERSION = 7;
+export const CUSTOM_SCORING_CONFIG_VERSION = 8;
 const BREAK_THE_MOLD_PRESET_KEY = 20252;
 const DEBUFFER_T3_PRESET_KEYS = [20083, 20089, 20091, 20093, 20094];
 
@@ -42,8 +42,19 @@ export const PINK_TYPE_DEFINITIONS: PinkTypeDefinition[] = [
 export type PinkPresetDefinition = {
     key: Exclude<PinkPresetKey, "custom">;
     label: string;
-    surfaceKey: string;
-    distanceKey: string;
+    surfaceKey?: string;
+    distanceKey?: string;
+    multipliers?: Record<string, number>;
+    gpMultipliers?: Record<string, number>;
+};
+
+const GENERIC_PINK_MULTIPLIERS: Record<string, number> = {
+    "11": 0.6, // Turf
+    "12": 0.5, // Dirt
+    "31": 0.5, // Sprint
+    "32": 0.6, // Mile
+    "33": 0.6, // Medium
+    "34": 0.5, // Long
 };
 
 export const PINK_PRESETS: PinkPresetDefinition[] = [
@@ -55,7 +66,25 @@ export const PINK_PRESETS: PinkPresetDefinition[] = [
     { key: "dirt-medium", label: "Dirt Medium", surfaceKey: "12", distanceKey: "33" },
     { key: "turf-long", label: "Turf Long", surfaceKey: "11", distanceKey: "34" },
     { key: "dirt-long", label: "Dirt Long", surfaceKey: "12", distanceKey: "34" },
+    {
+        key: "generic",
+        label: "Generic",
+        multipliers: GENERIC_PINK_MULTIPLIERS,
+    },
+    {
+        key: "generic-gp",
+        label: "Generic GP",
+        multipliers: GENERIC_PINK_MULTIPLIERS,
+        gpMultipliers: {
+            "12": 0.75, // Dirt
+            "32": 0.2, // Mile
+        },
+    },
 ];
+
+export const TRACK_PINK_PRESETS = PINK_PRESETS.filter(preset =>
+    preset.key !== "generic" && preset.key !== "generic-gp",
+) as Array<PinkPresetDefinition & { surfaceKey: string; distanceKey: string }>;
 
 const PINK_PRESET_BY_KEY = new Map(PINK_PRESETS.map(preset => [preset.key, preset]));
 
@@ -90,12 +119,35 @@ export const createPinkPresetMultipliers = (
 ): Record<string, number> => {
     const multipliers = Object.fromEntries(PINK_TYPE_DEFINITIONS.map(definition => [definition.key, 0]));
     const preset = PINK_PRESET_BY_KEY.get(presetKey as Exclude<PinkPresetKey, "custom">);
-    if (preset) {
+    if (preset?.multipliers) {
+        for (const [key, value] of Object.entries(preset.multipliers)) {
+            multipliers[key] = value;
+        }
+    } else if (preset?.surfaceKey && preset?.distanceKey) {
         multipliers[preset.surfaceKey] = 1;
         multipliers[preset.distanceKey] = 1;
     }
     return applyStylePinkPreset(multipliers, style);
 };
+
+export const createGpPinkMultipliers = (
+    presetKey: PinkPresetKey,
+    style: SkillSparkStyle,
+): Record<string, number> => {
+    const preset = PINK_PRESET_BY_KEY.get(presetKey as Exclude<PinkPresetKey, "custom">);
+    if (!preset?.gpMultipliers) {
+        return createPinkPresetMultipliers(presetKey, style);
+    }
+
+    const multipliers = Object.fromEntries(PINK_TYPE_DEFINITIONS.map(definition => [definition.key, 0]));
+    for (const [key, value] of Object.entries(preset.gpMultipliers)) {
+        multipliers[key] = value;
+    }
+    return multipliers;
+};
+
+const hasGpPinkMultipliers = (presetKey: PinkPresetKey): boolean =>
+    PINK_PRESET_BY_KEY.get(presetKey as Exclude<PinkPresetKey, "custom">)?.gpMultipliers !== undefined;
 
 export const getSearchHighlightedFactorKeys = (config: CustomScoringConfig): Set<number> => {
     const keys = new Set<number>();
@@ -110,7 +162,11 @@ export const getSearchHighlightedFactorKeys = (config: CustomScoringConfig): Set
 
     if (config.pinkPreset !== "custom") {
         const preset = PINK_PRESETS.find(item => item.key === config.pinkPreset);
-        if (preset) {
+        if (preset?.multipliers) {
+            for (const [key, value] of Object.entries(preset.multipliers)) {
+                if (value > 0) keys.add(Number(key));
+            }
+        } else if (preset?.surfaceKey && preset?.distanceKey) {
             keys.add(Number(preset.surfaceKey));
             keys.add(Number(preset.distanceKey));
         }
@@ -348,16 +404,8 @@ const buildStylePresetWeights = (style: SkillSparkStyle): Record<string, StarWei
         ]),
     );
 
-export const createDefaultCustomScoringConfig = (): CustomScoringConfig => ({
-    configVersion: CUSTOM_SCORING_CONFIG_VERSION,
-    mode: "parent",
-    parentSelfMultiplier: 1.5,
-    blueWeights: [0, 6, 15],
-    blueMultipliers: Object.fromEntries(
-        BLUE_STAT_DEFINITIONS.map(definition => [definition.key, definition.key === "5" ? 0.5 : 1]),
-    ),
-    pinkWeights: [0, 6, 15],
-    pinkMultipliers: applyStylePinkPreset(
+export const createDefaultCustomScoringConfig = (): CustomScoringConfig => {
+    const pinkMultipliers = applyStylePinkPreset(
         Object.fromEntries(
             PINK_TYPE_DEFINITIONS.map(definition => [
                 definition.key,
@@ -365,23 +413,36 @@ export const createDefaultCustomScoringConfig = (): CustomScoringConfig => ({
             ]),
         ),
         "front",
-    ),
-    pinkPreset: "custom",
-    uniqueWeights: [0, 2, 3],
-    scenarioPointsPerStar: 2,
-    affinityMinMultiplier: 0.25,
-    affinityMaxMultiplier: 1,
-    skillSparkStyle: "front",
-    skillSparkWeights: {
-        front: buildStylePresetWeights("front"),
-        pace: buildStylePresetWeights("pace"),
-        late: buildStylePresetWeights("late"),
-        end: buildStylePresetWeights("end"),
-        debuffer: buildStylePresetWeights("debuffer"),
-    },
-    skillSparkFlatScoring: false,
-    otherStylePinkPenalty: 3,
-});
+    );
+
+    return {
+        configVersion: CUSTOM_SCORING_CONFIG_VERSION,
+        mode: "parent",
+        parentSelfMultiplier: 1.5,
+        blueWeights: [0, 6, 15],
+        blueMultipliers: Object.fromEntries(
+            BLUE_STAT_DEFINITIONS.map(definition => [definition.key, definition.key === "5" ? 0.5 : 1]),
+        ),
+        pinkWeights: [0, 6, 15],
+        pinkMultipliers,
+        gpPinkMultipliers: { ...pinkMultipliers },
+        pinkPreset: "custom",
+        uniqueWeights: [0, 2, 3],
+        scenarioPointsPerStar: 2,
+        affinityMinMultiplier: 0.25,
+        affinityMaxMultiplier: 1,
+        skillSparkStyle: "front",
+        skillSparkWeights: {
+            front: buildStylePresetWeights("front"),
+            pace: buildStylePresetWeights("pace"),
+            late: buildStylePresetWeights("late"),
+            end: buildStylePresetWeights("end"),
+            debuffer: buildStylePresetWeights("debuffer"),
+        },
+        skillSparkFlatScoring: false,
+        otherStylePinkPenalty: 3,
+    };
+};
 
 export const FLAT_SKILL_SPARK_STAR_MULTIPLIERS: StarWeights = [0.9, 1, 1.1];
 
@@ -666,6 +727,23 @@ const normalizeConfig = (value: unknown): CustomScoringConfig => {
         pinkMultipliers = applyStylePinkPreset(pinkMultipliers, skillSparkStyle);
     }
 
+    let gpPinkMultipliers: Record<string, number> | null = null;
+    if (raw.gpPinkMultipliers && typeof raw.gpPinkMultipliers === "object") {
+        gpPinkMultipliers = normalizeMultiplierRecord(
+            raw.gpPinkMultipliers,
+            PINK_TYPE_DEFINITIONS,
+            pinkMultipliers,
+        );
+    }
+    if (!gpPinkMultipliers) {
+        gpPinkMultipliers = pinkPreset === "generic-gp"
+            ? createGpPinkMultipliers(pinkPreset, skillSparkStyle)
+            : { ...pinkMultipliers };
+    }
+    if (sourceConfigVersion < 8 && pinkPreset === "generic-gp") {
+        gpPinkMultipliers = createGpPinkMultipliers(pinkPreset, skillSparkStyle);
+    }
+
     return {
         configVersion: CUSTOM_SCORING_CONFIG_VERSION,
         mode: normalizeMode(raw.mode),
@@ -677,6 +755,7 @@ const normalizeConfig = (value: unknown): CustomScoringConfig => {
         blueMultipliers,
         pinkWeights,
         pinkMultipliers,
+        gpPinkMultipliers,
         pinkPreset,
         uniqueWeights: normalizeStarWeights(raw.uniqueWeights, defaults.uniqueWeights),
         scenarioPointsPerStar: normalizeNumber(raw.scenarioPointsPerStar, defaults.scenarioPointsPerStar),
@@ -775,16 +854,22 @@ const pointsForStars = (weights: StarWeights, level: number): number =>
     weights[starIndex(level)] ?? 0;
 
 export const getSparkScoreValue = (
-    factor: Pick<FactorItem, "category" | "factorId" | "level">,
+    factor: Pick<FactorItem, "category" | "factorId" | "level"> & {
+        sourceSlot?: FactorItem["sourceSlot"];
+    },
     config: CustomScoringConfig,
 ): number => {
     switch (factor.category) {
         case 1:
             return pointsForStars(config.blueWeights, factor.level)
                 * (config.blueMultipliers[String(Math.floor(factor.factorId / 100))] ?? 1);
-        case 2:
-            return pointsForStars(config.pinkWeights, factor.level)
-                * (config.pinkMultipliers[String(Math.floor(factor.factorId / 100))] ?? 1);
+        case 2: {
+            const key = String(Math.floor(factor.factorId / 100));
+            const multiplier = factor.sourceSlot && factor.sourceSlot !== "self"
+                ? config.gpPinkMultipliers?.[key] ?? config.pinkMultipliers[key] ?? 1
+                : config.pinkMultipliers[key] ?? 1;
+            return pointsForStars(config.pinkWeights, factor.level) * multiplier;
+        }
         case 3:
             return pointsForStars(config.uniqueWeights, factor.level);
         case 4:
@@ -843,8 +928,12 @@ export const calculateCustomScore = (
         const isGgpSkillSpark = config.mode === "grandparent"
             && !isSelfFactor
             && factor.category === 5;
+        const isGpPink = config.mode === "grandparent"
+            && !isSelfFactor
+            && factor.category === 2
+            && hasGpPinkMultipliers(config.pinkPreset);
 
-        if (config.mode === "grandparent" && !isSelfFactor && !isGgpSkillSpark) continue;
+        if (config.mode === "grandparent" && !isSelfFactor && !isGgpSkillSpark && !isGpPink) continue;
 
         if (isGgpSkillSpark) {
             const key = Math.floor(factor.factorId / 100);

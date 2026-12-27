@@ -10,6 +10,7 @@ import {
     WHITE_SPARK_PRESET_BY_STYLE,
     applyStylePinkPreset,
     createDefaultCustomScoringConfig,
+    createGpPinkMultipliers,
     createPinkPresetMultipliers,
     getEffectiveSkillSparkWeights,
     getWhiteSparkOptions,
@@ -154,6 +155,7 @@ const CustomScoringPanel: React.FC<CustomScoringPanelProps> = ({
 
             if (key === "pinkMultipliers") {
                 next.pinkPreset = "custom";
+                next.gpPinkMultipliers = { ...next.pinkMultipliers };
             }
             return next;
         });
@@ -385,6 +387,9 @@ const CustomScoringPanel: React.FC<CustomScoringPanelProps> = ({
                                         pinkMultipliers: presetKey === "custom"
                                             ? current.pinkMultipliers
                                             : createPinkPresetMultipliers(presetKey, current.skillSparkStyle),
+                                        gpPinkMultipliers: presetKey === "custom"
+                                            ? current.gpPinkMultipliers
+                                            : createGpPinkMultipliers(presetKey, current.skillSparkStyle),
                                     }));
                                 }}
                             >
@@ -398,8 +403,10 @@ const CustomScoringPanel: React.FC<CustomScoringPanelProps> = ({
                         </div>
                         <div className="col-sm-7 col-md-8 d-flex align-items-end">
                             <Form.Text className="text-muted">
-                                Distance/surface presets zero every pink except the selected surface and distance.
-                                The active style keeps that style's pink at 0.5×.
+                                Track presets zero every pink except the selected surface and distance. Generic uses
+                                fixed values: Turf 0.6×, Dirt 0.5×, Mile/Medium 0.6×, Sprint/Long 0.5×, with the
+                                active style at 0.5×. Generic GP rates the veteran the same way, but its two parents
+                                count only Dirt at 0.75× and Mile at 0.2×.
                             </Form.Text>
                         </div>
                     </div>
@@ -537,11 +544,17 @@ const CustomScoringPanel: React.FC<CustomScoringPanelProps> = ({
                                 value={draft.skillSparkStyle}
                                 onChange={e => {
                                     const style = e.target.value as SkillSparkStyle;
-                                    setDraft(current => ({
-                                        ...current,
-                                        skillSparkStyle: style,
-                                        pinkMultipliers: applyStylePinkPreset(current.pinkMultipliers, style),
-                                    }));
+                                    setDraft(current => {
+                                        const pinkMultipliers = applyStylePinkPreset(current.pinkMultipliers, style);
+                                        return {
+                                            ...current,
+                                            skillSparkStyle: style,
+                                            pinkMultipliers,
+                                            gpPinkMultipliers: current.pinkPreset === "generic-gp"
+                                                ? current.gpPinkMultipliers
+                                                : { ...pinkMultipliers },
+                                        };
+                                    });
                                     setSkillSearch("");
                                     setSkillAddSearch("");
                                     setSelectedSkillKey("");

@@ -2,8 +2,9 @@ import { useEffect, useMemo, useState } from "react";
 import { Alert, Button, ButtonGroup, Form } from "react-bootstrap";
 import { getAptitudeOption } from "./bestCombo";
 import {
-    PINK_PRESETS,
+    TRACK_PINK_PRESETS,
     SKILL_SPARK_STYLE_DEFINITIONS,
+    createGpPinkMultipliers,
     createPinkPresetMultipliers,
 } from "./customScoring";
 import ParentCharacterFilter from "./ParentCharacterFilter";
@@ -47,6 +48,8 @@ const QuickStartPanel = ({
 }: Props) => {
     const [initialState] = useState<QuickStartRememberedState>(() => {
         const defaultPinkPreset = customScoringConfig.pinkPreset === "custom"
+            || customScoringConfig.pinkPreset === "generic"
+            || customScoringConfig.pinkPreset === "generic-gp"
             ? "turf-medium"
             : customScoringConfig.pinkPreset;
         const defaultSkillSparkStyle = customScoringConfig.skillSparkStyle;
@@ -116,6 +119,7 @@ const QuickStartPanel = ({
             mode: mode === "gp" ? "grandparent" : "parent",
             pinkPreset,
             pinkMultipliers: createPinkPresetMultipliers(pinkPreset, skillSparkStyle),
+            gpPinkMultipliers: createGpPinkMultipliers(pinkPreset, skillSparkStyle),
             skillSparkStyle,
         };
 
@@ -235,7 +239,7 @@ const QuickStartPanel = ({
                             ));
                         }}
                     >
-                        {PINK_PRESETS.map(preset => (
+                        {TRACK_PINK_PRESETS.map(preset => (
                             <option key={preset.key} value={preset.key}>
                                 {preset.label}
                             </option>

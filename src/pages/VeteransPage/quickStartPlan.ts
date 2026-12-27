@@ -7,7 +7,7 @@ import {
     getAptitudeOption,
     getStartingAptitudeGrade,
 } from "./bestCombo";
-import { PINK_PRESETS } from "./customScoring";
+import { TRACK_PINK_PRESETS } from "./customScoring";
 import { BaseFilter, PinkPresetKey, SkillSparkStyle } from "./types";
 
 const GRADE_UP_STARS = [0, 1, 4, 7, 10] as const;
@@ -29,11 +29,12 @@ export const getQuickStartDirectPinkKeys = (
     autoStyleSparks: boolean,
     skillSparkStyle: SkillSparkStyle,
 ): number[] => {
-    const preset = PINK_PRESETS.find(item => item.key === pinkPreset);
-    if (!preset) return [];
-
-    const keys = [Number(preset.surfaceKey), Number(preset.distanceKey)];
+    const preset = TRACK_PINK_PRESETS.find(item => item.key === pinkPreset);
     const styleKey = autoStyleSparks ? STYLE_APTITUDE_KEY[skillSparkStyle] : undefined;
+    const keys: number[] = [];
+    if (preset) {
+        keys.push(Number(preset.surfaceKey), Number(preset.distanceKey));
+    }
     if (styleKey !== undefined) {
         keys.push(styleKey);
     }
@@ -126,7 +127,7 @@ export const buildQuickStartPlan = (
 ): QuickStartPlan | null => {
     if (targetCardId === null) return null;
 
-    const preset = PINK_PRESETS.find(item => item.key === pinkPreset);
+    const preset = TRACK_PINK_PRESETS.find(item => item.key === pinkPreset);
     if (!preset) return null;
 
     const surfaceKey = Number(preset.surfaceKey);
