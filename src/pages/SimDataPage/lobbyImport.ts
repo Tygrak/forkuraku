@@ -4,6 +4,7 @@ import { createLobbyRunnerEdit, customLobbyRunnerKey, lowerRarityOwnedUniqueSkil
 import type { Build, Performer, SnapshotMeta, Style } from './types';
 import { courseAptitudeLabels } from './components';
 import { readLobbyUmaFile } from './lobbyUmaFile';
+import { readVeteranCreateTime } from '../../utils/veteranCreateTime';
 
 export type LobbyImport = { runners: Build[]; teams: { id: string; label: string; runners: Build[] }[]; autoAdd?: boolean };
 const distances = ['proper_distance_short', 'proper_distance_mile', 'proper_distance_middle', 'proper_distance_long'];
@@ -37,7 +38,7 @@ export function parseLobbyImport(json: unknown, meta: Pick<SnapshotMeta, 'course
     const parsed = veterans ? null : parseStandardRaceJson(json);
     if (parsed && 'error' in parsed) throw new Error(parsed.error);
     const createdAt = (veteran: any): number => {
-        const time = Date.parse(veteran?.create_time ?? '');
+        const time = Date.parse(readVeteranCreateTime(veteran));
         return Number.isFinite(time) ? time : -Infinity;
     };
     const raw: any[] = veterans

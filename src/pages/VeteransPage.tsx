@@ -34,6 +34,7 @@ import {
 import SupportCardSearchPanel from "./VeteransPage/SupportCardSearchPanel";
 import { searchUmaMoeVeterans, UmaMoeSearchFilters, UmaMoeSearchResult } from "./VeteransPage/umaMoeSearch";
 import { loadUmaMoeApiKey, saveUmaMoeApiKey } from "../config/umaMoe";
+import { normalizeVeteranCreateTime } from "../utils/veteranCreateTime";
 
 const FILTER_CONFIG = {
     blues: { categoryId: 1, stateKey: "bluesFilters" as const, label: "Blues", color: "rgb(55, 183, 244)", selectorType: "blues" as SelectorType },
@@ -155,7 +156,6 @@ export default function VeteransPage() {
     const customScoreContext = useMemo(
         () => ({
             maxGpAffinity: customScoreRanges.maxGpAffinity,
-            maxRaceWins: customScoreRanges.maxRaceWins,
         }),
         [customScoreRanges],
     );
@@ -220,11 +220,12 @@ export default function VeteransPage() {
             try {
                 const parsed = JSON.parse(String(reader.result ?? ""));
                 if (!Array.isArray(parsed)) throw new Error("Not an array");
+                const veterans = (parsed as Veteran[]).map(veteran => normalizeVeteranCreateTime(veteran));
                 rosterTouchedRef.current = true;
-                setOwnedVeterans(parsed);
+                setOwnedVeterans(veterans);
                 setVeteransLoading(false);
                 setError("");
-                void saveStoredVeterans(parsed).catch(err => {
+                void saveStoredVeterans(veterans).catch(err => {
                     setError(`Loaded veterans but could not save them: ${err instanceof Error ? err.message : String(err)}`);
                 });
             } catch (err) {
@@ -655,7 +656,6 @@ export default function VeteransPage() {
                     scoringConfig={customScoringConfig}
                     onScoringChange={handleCustomScoringChange}
                     maxGpAffinity={customScoreRanges.maxGpAffinity}
-                    maxRaceWins={customScoreRanges.maxRaceWins}
                     moeVeterans={moeVeterans}
                     moeSearching={moeSearching}
                     moeError={moeError}
@@ -716,7 +716,6 @@ export default function VeteransPage() {
                             config={customScoringConfig}
                             onChange={handleCustomScoringChange}
                             maxGpAffinity={customScoreRanges.maxGpAffinity}
-                            maxRaceWins={customScoreRanges.maxRaceWins}
                         />
                         <Button
                             variant="primary"
@@ -893,7 +892,6 @@ export default function VeteransPage() {
                                             config={customScoringConfig}
                                             onChange={handleCustomScoringChange}
                                             maxGpAffinity={customScoreRanges.maxGpAffinity}
-                                            maxRaceWins={customScoreRanges.maxRaceWins}
                                         />
                                     )}
                                     <OptimizerPanel veterans={veterans} />

@@ -1,3 +1,4 @@
+import { normalizeVeteranCreateTime } from "../../utils/veteranCreateTime";
 import type { Veteran } from "./types";
 
 const DB_NAME = "forkuraku-veterans";
@@ -49,7 +50,9 @@ export const loadStoredVeterans = async (): Promise<Veteran[] | null> => {
         "readonly",
         store => store.get(ROSTER_KEY),
     );
-    return Array.isArray(stored) ? stored : null;
+    return Array.isArray(stored)
+        ? stored.map(veteran => normalizeVeteranCreateTime(veteran))
+        : null;
 };
 
 export const saveStoredVeterans = async (veterans: Veteran[]): Promise<void> => {
@@ -57,7 +60,8 @@ export const saveStoredVeterans = async (veterans: Veteran[]): Promise<void> => 
         throw new Error("Browser storage is not available.");
     }
 
-    await runRequest("readwrite", store => store.put(veterans, ROSTER_KEY));
+    const normalized = veterans.map(veteran => normalizeVeteranCreateTime(veteran));
+    await runRequest("readwrite", store => store.put(normalized, ROSTER_KEY));
 };
 
 export const clearStoredVeterans = async (): Promise<void> => {

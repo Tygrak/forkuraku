@@ -39,7 +39,6 @@ type Props = {
     scoringConfig: CustomScoringConfig;
     onScoringChange: (config: CustomScoringConfig) => void;
     maxGpAffinity: number;
-    maxRaceWins: number;
     moeVeterans: Veteran[];
     moeSearching: boolean;
     moeError: string;
@@ -400,7 +399,6 @@ const BestComboPanel = ({
     scoringConfig,
     onScoringChange,
     maxGpAffinity,
-    maxRaceWins,
     moeVeterans,
     moeSearching,
     moeError,
@@ -977,7 +975,6 @@ const BestComboPanel = ({
                             config={scoringConfig}
                             onChange={onScoringChange}
                             maxGpAffinity={maxGpAffinity}
-                            maxRaceWins={maxRaceWins}
                         />
                     </div>
 

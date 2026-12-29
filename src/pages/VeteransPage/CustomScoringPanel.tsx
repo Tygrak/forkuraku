@@ -21,7 +21,6 @@ interface CustomScoringPanelProps {
     config: CustomScoringConfig;
     onChange: (config: CustomScoringConfig) => void;
     maxGpAffinity: number;
-    maxRaceWins: number;
 }
 
 type TopLevelWeightsKey = "blueWeights" | "pinkWeights" | "uniqueWeights";
@@ -57,7 +56,6 @@ const CustomScoringPanel: React.FC<CustomScoringPanelProps> = ({
     config,
     onChange,
     maxGpAffinity,
-    maxRaceWins,
 }) => {
     const [show, setShow] = useState(false);
     const [draft, setDraft] = useState<CustomScoringConfig>(config);
@@ -326,9 +324,8 @@ const CustomScoringPanel: React.FC<CustomScoringPanelProps> = ({
                         </div>
                         <div className="col-md-6 d-flex align-items-end">
                             <Form.Text className="text-muted">
-                                {draft.mode === "parent"
-                                    ? `Parent mode uses affinity with GPs: 0 → ${maxGpAffinity.toLocaleString()} GP affinity is ${draft.affinityMinMultiplier}× → ${draft.affinityMaxMultiplier}×.`
-                                    : `Grandparent mode uses race wins: 0 → ${maxRaceWins.toLocaleString()} wins is ${draft.affinityMinMultiplier}× → ${draft.affinityMaxMultiplier}×.`}
+                                Uses affinity with GPs (shared relation sets and shared G1 wins):
+                                0 → {maxGpAffinity.toLocaleString()} GP affinity is {draft.affinityMinMultiplier}× → {draft.affinityMaxMultiplier}×.
                             </Form.Text>
                         </div>
                     </div>

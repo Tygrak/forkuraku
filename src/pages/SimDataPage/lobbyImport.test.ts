@@ -94,6 +94,25 @@ test('veterans sort newest first without mutating the export; missing dates stay
     assert.deepEqual(result.runners.map(runner => runner.trainedIds[0]), ['3', '4', '1', '2', '5']);
     assert.deepEqual(exported.map(runner => runner.trained_chara_id), [1, 2, 3, 4, 5]);
 });
+test('veterans sort by decoded obscured createTime', () => {
+    const obscuredCreateTime = {
+        currentCryptoKey: 'ptgvmuyz',
+        hiddenValue: [
+            66, 0, 68, 0, 85, 0, 64, 0, 64, 0, 68, 0, 75, 0, 87, 0, 66, 0, 76, 0,
+            71, 0, 68, 0, 95, 0, 79, 0, 72, 0, 76, 0, 74, 0, 70, 0, 80, 0,
+        ],
+        inited: true,
+        fakeValue: null,
+        fakeValueActive: false,
+    };
+    const exported = [
+        horse({ trained_chara_id: 1, createTime: obscuredCreateTime }),
+        horse({ trained_chara_id: 2, createTime: { ...obscuredCreateTime, inited: false } }),
+        horse({ trained_chara_id: 3, create_time: '2026-12-29 10:00:00' }),
+    ];
+    const result = parseLobbyImport(exported, meta);
+    assert.deepEqual(result.runners.map(runner => runner.trainedIds[0]), ['3', '1', '2']);
+});
 test('race import order is not changed by creation dates', () => {
     const result = parseLobbyImport({ simDataBase64: 'unused', raceHorse: [
         { responseHorseData: horse({ trained_chara_id: 1, create_time: '2026-10-10T12:00:00Z' }) },

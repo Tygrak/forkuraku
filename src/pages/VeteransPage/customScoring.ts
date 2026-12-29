@@ -794,7 +794,6 @@ export const saveCustomScoringConfig = (config: CustomScoringConfig): void => {
 
 export type CustomScoreContext = {
     maxGpAffinity?: number | null;
-    maxRaceWins?: number | null;
 };
 
 export type WhiteSparkOption = {
@@ -831,21 +830,16 @@ const calculateVeteranGpAffinity = (veteran: Veteran): number => {
     return total;
 };
 
-const countRaceWins = (veteran: Veteran): number =>
-    veteran.win_saddle_id_array?.length ?? 0;
-
 export const calculateCustomScoreRanges = (
     veterans: Veteran[],
-): { maxGpAffinity: number; maxRaceWins: number } => {
+): { maxGpAffinity: number } => {
     let maxGpAffinity = 0;
-    let maxRaceWins = 0;
 
     for (const veteran of veterans) {
         maxGpAffinity = Math.max(maxGpAffinity, calculateVeteranGpAffinity(veteran));
-        maxRaceWins = Math.max(maxRaceWins, countRaceWins(veteran));
     }
 
-    return { maxGpAffinity, maxRaceWins };
+    return { maxGpAffinity };
 };
 
 const starIndex = (level: number): number => Math.min(3, Math.max(1, Math.trunc(level))) - 1;
@@ -978,11 +972,8 @@ export const calculateCustomScore = (
     }
 
     const base = blues + pinks + uniques + scenarios + skillSparks;
-    const isParentMode = config.mode === "parent";
-    const affinity = isParentMode ? calculateVeteranGpAffinity(veteran) : countRaceWins(veteran);
-    const maxAffinity = isParentMode
-        ? context?.maxGpAffinity ?? 0
-        : context?.maxRaceWins ?? 0;
+    const affinity = calculateVeteranGpAffinity(veteran);
+    const maxAffinity = context?.maxGpAffinity ?? 0;
     const affinityRatio = maxAffinity > 0
         ? Math.max(0, Math.min(1, affinity / maxAffinity))
         : 0;

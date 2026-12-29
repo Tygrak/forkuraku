@@ -3,6 +3,7 @@ import UMDatabaseWrapper from "../../data/UMDatabaseWrapper";
 import { aggregateFactors, getFactorCategory, calculateAffinity } from "../../data/VeteransHelper";
 import { getCardName } from "./VeteransUIHelper";
 import { calculateCustomScore, createDefaultCustomScoringConfig, CustomScoreContext } from "./customScoring";
+import { readVeteranCreateTime } from "../../utils/veteranCreateTime";
 
 
 const matchesFilter = (veteran: Veteran, filter: BaseFilter, categoryId: number): boolean => {
@@ -40,7 +41,7 @@ const calculateSortScore = (
     };
 
     switch (sortMode) {
-        case 'date': return Date.parse(veteran.create_time ?? '') || 0;
+        case 'date': return Date.parse(readVeteranCreateTime(veteran)) || 0;
         case 'blues': return sumStars(f => f.category === 1);
         case 'total_common': return sumStars(f => f.category === 4 || f.category === 5);
         case 'total_skills': return sumStars(f => f.category === 5);

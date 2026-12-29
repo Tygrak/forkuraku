@@ -17,6 +17,7 @@ import AssetLoader from "../../data/AssetLoader";
 import UMDatabaseWrapper from "../../data/UMDatabaseWrapper";
 import { getSkillIconUrl } from "../../data/skillIcons";
 import { STRATEGY_COLORS, STRATEGY_NAMES } from "../MultiRacePage/components/WinDistributionCharts/constants";
+import { readVeteranCreateTime } from "../../utils/veteranCreateTime";
 
 const GRADE_LETTERS: Record<number, string> = { 1: "G", 2: "F", 3: "E", 4: "D", 5: "C", 6: "B", 7: "A", 8: "S" };
 const STYLE_ICON_NAME: Record<number, string> = { 1: "front", 2: "pace", 3: "late", 4: "end", 5: "front" };
@@ -102,7 +103,8 @@ const VeteranCard: React.FC<VeteranCardProps> = ({
     const portraitUrl = getCharaImageUrl(veteran.card_id);
     const fallbackIconUrl = AssetLoader.getCharaIcon(Math.floor(veteran.card_id / 100));
     const styleIcon = AssetLoader.getStatIcon(STYLE_ICON_NAME[veteran.running_style] ?? "front");
-    const createdAtLabel = veteran.create_time ? new Date(veteran.create_time).toLocaleString() : "Unknown";
+    const createdAt = readVeteranCreateTime(veteran);
+    const createdAtLabel = createdAt ? new Date(createdAt).toLocaleString() : "Unknown";
     const powerValue = veteran.pow ?? veteran.power ?? 0;
 
     const supportCards = useMemo(
