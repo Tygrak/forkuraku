@@ -388,6 +388,22 @@ export const WHITE_SPARK_PRESETS_BY_STYLE: Record<SkillSparkStyle, WhiteSparkPre
 const toPresetMap = (presets: WhiteSparkPreset[]): Map<number, WhiteSparkPreset> =>
     new Map(presets.map(preset => [preset.key, preset]));
 
+const LOOPA_TIERS = new Set([
+    "T0",
+    "Pseudo T0",
+    "T0.5",
+    "T1",
+    "T1.5",
+    "T2",
+    "T3",
+    "T3.5",
+    "T4",
+]);
+
+/** Preset skills that count as good Loopa targets (all tiers up to and including T4). */
+export const getLoopaSkillPresets = (style: SkillSparkStyle): WhiteSparkPreset[] =>
+    WHITE_SPARK_PRESETS_BY_STYLE[style].filter(preset => LOOPA_TIERS.has(preset.tier));
+
 export const WHITE_SPARK_PRESET_BY_STYLE: Record<SkillSparkStyle, Map<number, WhiteSparkPreset>> = {
     front: toPresetMap(WHITE_SPARK_PRESETS_BY_STYLE.front),
     pace: toPresetMap(WHITE_SPARK_PRESETS_BY_STYLE.pace),

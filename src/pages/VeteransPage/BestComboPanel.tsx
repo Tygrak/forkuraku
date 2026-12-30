@@ -3,8 +3,10 @@ import { Alert, Button, ButtonGroup, Form } from "react-bootstrap";
 import { CustomScoringConfig, BaseFilter, Veteran } from "./types";
 import { formatCardName, getCardName, getCharaImageUrl, getFactorColor, getRankGradeLabel } from "./VeteransUIHelper";
 import CustomScoringPanel from "./CustomScoringPanel";
+import { getLoopaSkillPresets } from "./customScoring";
 import FilterToolbar from "./FilterToolbar";
 import ActiveFiltersList from "./ActiveFiltersList";
+import LoopaSkillSelector from "./LoopaSkillSelector";
 import ParentCharacterFilter from "./ParentCharacterFilter";
 import PinkSparkSelector from "./PinkSparkSelector";
 import { LAST_TARGET_UMA_KEY, loadLastTargetUma } from "./targetOptions";
@@ -24,6 +26,7 @@ import {
     evaluateBestCombos,
     ExpectedSpark,
     GpSkillChance,
+    LoopaSkillExpectation,
     getAptitudeOption,
     getSparkInheritanceBreakdown,
     getStartingAptitudeGrade,
@@ -361,6 +364,67 @@ const GpSkillDetails = ({
     );
 };
 
+const LoopaSkillDetails = ({
+    skills,
+    config,
+}: {
+    skills: LoopaSkillExpectation[];
+    config: any;
+}) => {
+    const [open, setOpen] = useState(false);
+    const possible = skills.filter(skill => skill.expectedPer100Runs > 0.0001);
+
+    return (
+        <div className="best-combo-gp-skills">
+            {possible.length > 0 ? (
+                <div className="best-combo-gp-summary">
+                    <span className="best-combo-stat-gains-title">Good sparks / 100 runs</span>
+                    {possible.slice(0, 3).map(skill => (
+                        <span className="best-combo-gp-skill" key={skill.name}>
+                            <span style={{ color: getFactorColor(skill.factorId, config) }}>
+                                {skill.name}
+                            </span>
+                            <span>{skill.tier}</span>
+                            {skill.isGuaranteed && <span>guaranteed</span>}
+                            <span>{skill.lineageMembers}/6 lineage</span>
+                            <span>{skill.expectedPer100Runs.toFixed(1)} / 100</span>
+                        </span>
+                    ))}
+                    {possible.length > 3 && (
+                        <span className="best-combo-hint">+{possible.length - 3} more</span>
+                    )}
+                </div>
+            ) : (
+                <span className="best-combo-no-factors">
+                    No T0–T4 skill sparks can spawn from this lineage yet.
+                </span>
+            )}
+            <details
+                className="best-combo-details"
+                onToggle={event => setOpen(event.currentTarget.open)}
+            >
+                <summary>All T0–T4 skill odds ({skills.length})</summary>
+                {open && (
+                    <div className="best-combo-gp-skill-list">
+                        {skills.map(skill => (
+                            <div className="best-combo-gp-skill-row" key={skill.name}>
+                                <span style={{ color: getFactorColor(skill.factorId, config) }}>
+                                    {skill.name}
+                                </span>
+                                <span className="custom-score-tier-badge">{skill.tier}</span>
+                                <span>{skill.isGuaranteed ? "guaranteed" : `${skill.inheritChance.toFixed(1)}% inherit`}</span>
+                                <span>{skill.lineageMembers}/6 lineage</span>
+                                <span>{skill.spawnChance.toFixed(1)}% spawn</span>
+                                <span>{skill.expectedPer100Runs.toFixed(1)} / 100 runs</span>
+                            </div>
+                        ))}
+                    </div>
+                )}
+            </details>
+        </div>
+    );
+};
+
 const MoeFriendCodeButton = ({ veteran }: { veteran: Veteran }) => {
     const [copied, setCopied] = useState(false);
     const friendCode = veteran.uma_moe_account_id;
@@ -417,6 +481,8 @@ const BestComboPanel = ({
     onInitialPresetApplied,
 }: Props) => {
     const isGpMode = mode === "gp";
+    const isLoopaMode = mode === "loopa";
+    const isTargetMode = !isGpMode && !isLoopaMode;
     const [targetCardId, setTargetCardId] = useState<number | null>(loadLastTargetUma);
     const targetCharaId = targetCardId === null ? null : Math.floor(targetCardId / 100);
     const [sAptitudeKeys, setSAptitudeKeys] = useState<number[]>([]);
@@ -426,6 +492,7 @@ const BestComboPanel = ({
     const [requiredParent1CardIds, setRequiredParent1CardIds] = useState<number[]>([]);
     const [requiredParent2CardIds, setRequiredParent2CardIds] = useState<number[]>([]);
     const [allowedDirectPinkKeys, setAllowedDirectPinkKeys] = useState<number[]>([]);
+    const [guaranteedLoopaSkillKeys, setGuaranteedLoopaSkillKeys] = useState<number[]>([]);
     const [optimizeGpSparks, setOptimizeGpSparks] = useState(true);
     const [includeMoeParents, setIncludeMoeParents] = useState(false);
     const [openMoeFilter, setOpenMoeFilter] = useState<string | null>(null);
@@ -441,6 +508,7 @@ const BestComboPanel = ({
         setRequiredParent1CardIds(initialPreset.forcedParent1);
         setRequiredParent2CardIds(initialPreset.forcedParent2);
         setAllowedDirectPinkKeys(initialPreset.directPinkKeys);
+        setGuaranteedLoopaSkillKeys(initialPreset.guaranteedSkillKeys ?? []);
         setIncludeMoeParents(initialPreset.useUmaMoe);
         setSAptitudeKeys(initialPreset.sAptitudeKeys);
         setConditions(initialPreset.conditions);
@@ -456,6 +524,18 @@ const BestComboPanel = ({
             // Storage may be unavailable; keep the in-memory weights.
         }
     }, [scoreWeights]);
+
+    useEffect(() => {
+        if (!isLoopaMode) return;
+
+        const validKeys = new Set(
+            getLoopaSkillPresets(scoringConfig.skillSparkStyle).map(preset => preset.key),
+        );
+        setGuaranteedLoopaSkillKeys(previous => {
+            const next = previous.filter(key => validKeys.has(key));
+            return next.length === previous.length ? previous : next;
+        });
+    }, [isLoopaMode, scoringConfig.skillSparkStyle]);
 
     useEffect(() => {
         try {
@@ -537,7 +617,7 @@ const BestComboPanel = ({
         if (
             targetCharaId === null
             || evaluationVeterans.length < 2
-            || (!isGpMode && orderedSAptitudes.length === 0)
+            || (isTargetMode && orderedSAptitudes.length === 0)
         ) {
             return null;
         }
@@ -546,8 +626,8 @@ const BestComboPanel = ({
             evaluationVeterans,
             targetCharaId,
             targetCardId,
-            isGpMode ? [] : orderedSAptitudes.map(option => option.key),
-            isGpMode ? [] : conditions,
+            isTargetMode ? orderedSAptitudes.map(option => option.key) : [],
+            isTargetMode ? conditions : [],
             scoringConfig,
             aptitudeData,
             requiredParent1CardIds,
@@ -557,8 +637,9 @@ const BestComboPanel = ({
                 ? (first, second) => !(moeVeteranSet.has(first) && moeVeteranSet.has(second))
                 : undefined,
             mode,
-            isGpMode ? allowedDirectPinkKeys : null,
+            isGpMode || isLoopaMode ? allowedDirectPinkKeys : null,
             optimizeGpSparks,
+            isLoopaMode ? guaranteedLoopaSkillKeys : null,
         );
     }, [
         evaluationVeterans,
@@ -573,17 +654,20 @@ const BestComboPanel = ({
         scoreWeights,
         includeMoeParents,
         moeVeteranSet,
+        isTargetMode,
         isGpMode,
+        isLoopaMode,
         mode,
         allowedDirectPinkKeys,
         optimizeGpSparks,
+        guaranteedLoopaSkillKeys,
     ]);
 
     const rankedResults = useMemo(() => {
         if (!evaluation) return [];
         const results = [...evaluation.results];
 
-        if (isGpMode) {
+        if (isGpMode || isLoopaMode) {
             results.sort((a, b) =>
                 b.inheritanceScore - a.inheritanceScore
                 || b.affinity - a.affinity,
@@ -608,7 +692,7 @@ const BestComboPanel = ({
         });
 
         return results;
-    }, [evaluation, rankMode, isGpMode]);
+    }, [evaluation, rankMode, isGpMode, isLoopaMode]);
 
     const orientedResults = useMemo(() => {
         const required1 = new Set(requiredParent1CardIds);
@@ -635,7 +719,7 @@ const BestComboPanel = ({
 
     useEffect(() => {
         setVisibleCount(RESULT_PAGE_SIZE);
-    }, [targetCardId, sAptitudeKeys, conditions, rankMode, requiredParent1CardIds, requiredParent2CardIds, includeMoeParents, moeVeterans, mode]);
+    }, [targetCardId, sAptitudeKeys, conditions, rankMode, requiredParent1CardIds, requiredParent2CardIds, includeMoeParents, moeVeterans, mode, guaranteedLoopaSkillKeys]);
 
     const toggleSAptitude = (aptitudeKey: number) => {
         setSAptitudeKeys(previous =>
@@ -728,7 +812,7 @@ const BestComboPanel = ({
             <div className="vet-panel-header">
                 <div>
                     <h2 className="vet-panel-title">
-                        {isGpMode ? "Best GP combo" : "Best parent combo"}
+                        {isLoopaMode ? "Best Loopa combo" : isGpMode ? "Best GP combo" : "Best parent combo"}
                     </h2>
                     {isGpMode && (
                         <p className="vet-best-combo-description">
@@ -737,6 +821,14 @@ const BestComboPanel = ({
                             members with that skill spark. Optimize GP sparks also rewards Dirt, Mile, and
                             Medium pinks on the selected parents' own parents when a target aptitude starts
                             below B.
+                        </p>
+                    )}
+                    {isLoopaMode && (
+                        <p className="vet-best-combo-description">
+                            Find the pair that maximizes expected T0–T4 skill sparks spawned on the resulting
+                            Loopa target over 100 runs. Each skill combines its inherit chance (or 100% when
+                            marked guaranteed learned) with spawn chance, where every lineage member carrying
+                            the same skill boosts spawn rate by ×1.1.
                         </p>
                     )}
                 </div>
@@ -751,18 +843,18 @@ const BestComboPanel = ({
                     <div className="best-combo-controls">
                         <div className="best-combo-field">
                             <label className="best-combo-label" htmlFor="best-combo-target">
-                                {isGpMode ? "Target GP Uma" : "Target Uma"}
+                                {isLoopaMode ? "Target Loopa Uma" : isGpMode ? "Target GP Uma" : "Target Uma"}
                             </label>
                             <TargetUmaPicker
                                 id="best-combo-target"
                                 selected={targetCardId}
                                 onChange={setTargetCardId}
-                                placeholder={`Select target ${isGpMode ? "GP " : ""}Uma...`}
-                                title={`Select target ${isGpMode ? "GP " : ""}Uma`}
+                                placeholder={`Select target ${isGpMode ? "GP " : isLoopaMode ? "Loopa " : ""}Uma...`}
+                                title={`Select target ${isGpMode ? "GP " : isLoopaMode ? "Loopa " : ""}Uma`}
                             />
                         </div>
 
-                        {!isGpMode && (
+                        {isTargetMode && (
                             <div className="best-combo-field">
                                 <span className="best-combo-label">Aptitudes to aim for S</span>
                                 <div className="best-combo-chip-groups">
@@ -838,7 +930,7 @@ const BestComboPanel = ({
                         </div>
                     </div>
 
-                    {isGpMode && (
+                    {(isGpMode || isLoopaMode) && (
                         <div className="best-combo-direct-pinks">
                             <div className="best-combo-parent-requirements-header">
                                 <div>
@@ -963,12 +1055,14 @@ const BestComboPanel = ({
                     <div className="best-combo-scoring-row">
                         <div>
                             <span className="best-combo-label">
-                                {isGpMode ? "GP skill score" : "Inheritance score"}
+                                {isLoopaMode ? "Loopa score" : isGpMode ? "GP skill score" : "Inheritance score"}
                             </span>
                             <p className="best-combo-hint">
-                                {isGpMode
-                                    ? "Weights each desired skill spark by custom value, inherit chance, and spawn chance, with a bonus when the selected parents themselves own it. Parent-owned blue and pink sparks also add their weighted custom scores."
-                                    : "Blends aptitude S chance, named-spark chance, and expected stat gain. Custom blue stat multipliers are applied per stat."}
+                                {isLoopaMode
+                                    ? "Expected number of T0–T4 preset skill sparks spawned per 100 runs. Every T0–T4 skill counts equally; probabilities are inherit chance × spawn chance."
+                                    : isGpMode
+                                        ? "Weights each desired skill spark by custom value, inherit chance, and spawn chance, with a bonus when the selected parents themselves own it. Parent-owned blue and pink sparks also add their weighted custom scores."
+                                        : "Blends aptitude S chance, named-spark chance, and expected stat gain. Custom blue stat multipliers are applied per stat."}
                             </p>
                         </div>
                         <CustomScoringPanel
@@ -977,6 +1071,35 @@ const BestComboPanel = ({
                             maxGpAffinity={maxGpAffinity}
                         />
                     </div>
+
+                    {isLoopaMode && (
+                        <div className="best-combo-direct-pinks">
+                            <div className="best-combo-parent-requirements-header">
+                                <div>
+                                    <span className="best-combo-label">Guaranteed learned every run</span>
+                                </div>
+                                <Button
+                                    size="sm"
+                                    variant="outline-secondary"
+                                    disabled={guaranteedLoopaSkillKeys.length === 0}
+                                    onClick={() => setGuaranteedLoopaSkillKeys([])}
+                                >
+                                    Clear
+                                </Button>
+                            </div>
+                            <LoopaSkillSelector
+                                style={scoringConfig.skillSparkStyle}
+                                selected={guaranteedLoopaSkillKeys}
+                                targetCardId={targetCardId}
+                                onChange={setGuaranteedLoopaSkillKeys}
+                            />
+                            <p className="best-combo-hint">
+                                T0–T4 skills for the selected preset. Checked skills skip the inherit roll and
+                                use 100% learn chance; their spawn chance still benefits from same-skill copies
+                                in the six-member lineage. Target innate/awakening skills are always guaranteed.
+                            </p>
+                        </div>
+                    )}
 
                     {isGpMode && (
                         <div className="best-combo-gp-optimize">
@@ -994,6 +1117,7 @@ const BestComboPanel = ({
                         </div>
                     )}
 
+                    {!isLoopaMode && (
                     <div className="best-combo-score-weights">
                         {!isGpMode && (
                             <label className="best-combo-weight">
@@ -1097,8 +1221,9 @@ const BestComboPanel = ({
                             Reset
                         </Button>
                     </div>
+                    )}
 
-                    {!isGpMode && (
+                    {isTargetMode && (
                     <div className="best-combo-conditions">
                         <div className="best-combo-conditions-header">
                             <div>
@@ -1193,22 +1318,34 @@ const BestComboPanel = ({
                         </p>
                     )}
 
+                    {isLoopaMode && (
+                        <p className="best-combo-note">
+                            Loopa score = Σ expected T0–T4 skill sparks spawned per 100 runs = 100 × Σ
+                            inherit chance × spawn chance. Spawn chance uses base rate × 1.1^N for the six
+                            lineage members carrying that skill spark. Guaranteed learned skills use 100%
+                            inherit chance; all other skills need a same-skill spark in the lineage to be
+                            inherited and learned.
+                        </p>
+                    )}
+
                     {targetCharaId === null && (
                         <Alert variant="info" className="best-combo-state">
-                            {isGpMode
-                                ? "Select a target GP Uma to calculate skill spark inherit and spawn odds."
-                                : "Select a target Uma to calculate affinity and spark proc odds."}
+                            {isLoopaMode
+                                ? "Select a target Loopa Uma to calculate T0–T4 skill spark spawn odds."
+                                : isGpMode
+                                    ? "Select a target GP Uma to calculate skill spark inherit and spawn odds."
+                                    : "Select a target Uma to calculate affinity and spark proc odds."}
                         </Alert>
                     )}
 
-                    {!isGpMode && targetCharaId !== null && orderedSAptitudes.length === 0 && (
+                    {isTargetMode && targetCharaId !== null && orderedSAptitudes.length === 0 && (
                         <Alert variant="info" className="best-combo-state">
                             Select at least one aptitude to aim for S.
                         </Alert>
                     )}
 
                     {targetCharaId !== null
-                        && orderedSAptitudes.length > 0
+                        && (isGpMode || isLoopaMode || orderedSAptitudes.length > 0)
                         && evaluationVeterans.length < 2 && (
                             <Alert variant="info" className="best-combo-state">
                                 Add another owned veteran, or enable <strong>Include uma.moe parents</strong> and
@@ -1221,14 +1358,18 @@ const BestComboPanel = ({
                             <div className="best-combo-results-header">
                                 <div>
                                     <h3 className="best-combo-results-title">
-                                        {isGpMode ? "Best GP combos" : "Best combos"}
+                                        {isLoopaMode ? "Best Loopa combos" : isGpMode ? "Best GP combos" : "Best combos"}
                                     </h3>
                                     <p className="best-combo-results-count">
                                         {evaluation.matchedCount.toLocaleString()} matching pairs out of{" "}
                                         {evaluation.evaluatedCount.toLocaleString()} evaluated.
                                     </p>
                                 </div>
-                                {isGpMode ? (
+                                {isLoopaMode ? (
+                                    <span className="best-combo-sort-label">
+                                        Sorted by expected good sparks / 100 runs
+                                    </span>
+                                ) : isGpMode ? (
                                     <span className="best-combo-sort-label">Sorted by GP score</span>
                                 ) : (
                                     <div className="best-combo-results-actions">
@@ -1277,7 +1418,12 @@ const BestComboPanel = ({
                                                         <span className="best-combo-affinity">
                                                             Affinity +{result.affinity}
                                                         </span>
-                                                        {isGpMode ? (
+                                                        {isLoopaMode ? (
+                                                            <span className="best-combo-total">
+                                                                {result.loopaSkills.filter(skill => skill.expectedPer100Runs > 0.0001).length}
+                                                                {" "}good skill sparks possible
+                                                            </span>
+                                                        ) : isGpMode ? (
                                                             <span className="best-combo-total">
                                                                 {result.gpSkills.length} desired skill sparks
                                                             </span>
@@ -1365,7 +1511,30 @@ const BestComboPanel = ({
                                                 </div>
 
                                                 <div className="best-combo-chances">
-                                                    {isGpMode ? (
+                                                    {isLoopaMode ? (
+                                                        <>
+                                                            <div
+                                                                className="best-combo-chance-row best-combo-chance-row--score"
+                                                                title="Σ expected T0–T4 skill sparks spawned per 100 runs = 100 × Σ inherit chance × spawn chance"
+                                                            >
+                                                                <span className="best-combo-chance-label">
+                                                                    Good sparks / 100 runs
+                                                                </span>
+                                                                <strong className="best-combo-chance-value">
+                                                                    {result.loopaScore.toFixed(2)}
+                                                                </strong>
+                                                            </div>
+                                                            <div className="best-combo-score-parts">
+                                                                <span>
+                                                                    {result.loopaSkills.filter(skill => skill.expectedPer100Runs > 0.0001).length}
+                                                                    {" "}skills possible
+                                                                </span>
+                                                                <span>
+                                                                    {(result.loopaScore / 100).toFixed(3)} / run
+                                                                </span>
+                                                            </div>
+                                                        </>
+                                                    ) : isGpMode ? (
                                                         <>
                                                             <div
                                                                 className="best-combo-chance-row best-combo-chance-row--score"
@@ -1455,7 +1624,12 @@ const BestComboPanel = ({
                                                     )}
                                                 </div>
 
-                                                {isGpMode ? (
+                                                {isLoopaMode ? (
+                                                    <LoopaSkillDetails
+                                                        skills={result.loopaSkills}
+                                                        config={config}
+                                                    />
+                                                ) : isGpMode ? (
                                                     <GpSkillDetails
                                                         skills={result.gpSkills}
                                                         config={config}

@@ -21,7 +21,8 @@ forkuraku keeps the Veterans browser and parent-combo search, and removes the re
 
 - **Best combo** ranks parent pairs for a target Uma, with optional uma.moe parents, parent requirements, conditions, and custom scoring.
 - **Best GP combo** ranks pairs by the chance to pass desired skill sparks to a new GP. Spawn chance uses `base × 1.1^N` (base 20% for white skills, 25% for ◎ skills, 40% for gold skills), combined with inherit chance.
-- Target innate/awakening skills use 100% inherit chance in GP mode.
+- **Best Loopa** ranks pairs by the expected number of T0–T4 preset skill sparks spawned on the resulting target over 100 runs. Each T0–T4 skill counts equally, and checked skills (plus target innate/awakening skills) are treated as guaranteed learned instead of needing inheritance.
+- Target innate/awakening skills use 100% inherit chance in GP and Loopa modes.
 - Base aptitudes for every selectable Uma come from GameTora. Red-spark totals raise the starting grade using 1★ = +1, 4★ = +2, 7★ = +3, 10★ = +4, capped at A. The UI breaks down the chance of reaching each proc threshold (≥1, ≥2, ≥3, etc.) needed for S.
 - Star conditions show the resulting starting aptitude grades.
 - Non-playable characters are filtered out of the target list.

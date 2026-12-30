@@ -51,7 +51,7 @@ export default function VeteransPage() {
     const [ownedVeterans, setOwnedVeterans] = useState<Veteran[]>([]);
     const [veteransLoading, setVeteransLoading] = useState(true);
     const rosterTouchedRef = useRef(false);
-    const [sourceTab, setSourceTab] = useState<"quickStart" | "owned" | "moe" | "best" | "bestGp" | "support" | "settings">("quickStart");
+    const [sourceTab, setSourceTab] = useState<"quickStart" | "owned" | "moe" | "best" | "bestGp" | "bestLoopa" | "support" | "settings">("quickStart");
     const [quickStartRequest, setQuickStartRequest] = useState<QuickStartPreset | null>(null);
     const [moeVeterans, setMoeVeterans] = useState<Veteran[]>([]);
     const [moeSearching, setMoeSearching] = useState(false);
@@ -390,7 +390,13 @@ export default function VeteransPage() {
         setCustomScoringConfig(request.scoring);
         setActiveSort("custom");
         setQuickStartRequest(request.preset);
-        setSourceTab(request.preset.mode === "gp" ? "bestGp" : "best");
+        setSourceTab(
+            request.preset.mode === "gp"
+                ? "bestGp"
+                : request.preset.mode === "loopa"
+                    ? "bestLoopa"
+                    : "best",
+        );
 
         if (!request.preset.useUmaMoe) {
             setMoeError("");
@@ -560,6 +566,13 @@ export default function VeteransPage() {
                     Best GP combo
                 </Button>
                 <Button
+                    variant={sourceTab === "bestLoopa" ? "primary" : "outline-secondary"}
+                    size="sm"
+                    onClick={() => setSourceTab("bestLoopa")}
+                >
+                    Best Loopa
+                </Button>
+                <Button
                     variant={sourceTab === "support" ? "primary" : "outline-secondary"}
                     size="sm"
                     onClick={() => setSourceTab("support")}
@@ -649,7 +662,7 @@ export default function VeteransPage() {
                 </section>
             )}
 
-            {(sourceTab === "best" || sourceTab === "bestGp") && (
+            {(sourceTab === "best" || sourceTab === "bestGp" || sourceTab === "bestLoopa") && (
                 <BestComboPanel
                     veterans={ownedVeterans}
                     config={FILTER_CONFIG}
@@ -669,13 +682,13 @@ export default function VeteransPage() {
                     onRemoveFilter={handleRemoveFilter}
                     onClearFilters={handleClearAllFilters}
                     getAvailableFilterStats={(categoryId) => getAvailableStats(veterans, categoryId, true)}
-                    mode={sourceTab === "bestGp" ? "gp" : "target"}
+                    mode={sourceTab === "bestGp" ? "gp" : sourceTab === "bestLoopa" ? "loopa" : "target"}
                     initialPreset={quickStartRequest}
                     onInitialPresetApplied={() => setQuickStartRequest(null)}
                 />
             )}
 
-            {sourceTab !== "best" && sourceTab !== "bestGp" && sourceTab !== "support" && sourceTab !== "settings" && sourceTab !== "quickStart" && <>
+            {sourceTab !== "best" && sourceTab !== "bestGp" && sourceTab !== "bestLoopa" && sourceTab !== "support" && sourceTab !== "settings" && sourceTab !== "quickStart" && <>
             {sourceTab === "moe" && (
                 <section className="vet-moe-search-panel">
                     <div>

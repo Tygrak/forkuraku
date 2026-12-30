@@ -6,7 +6,9 @@ import {
     SKILL_SPARK_STYLE_DEFINITIONS,
     createGpPinkMultipliers,
     createPinkPresetMultipliers,
+    getLoopaSkillPresets,
 } from "./customScoring";
+import LoopaSkillSelector from "./LoopaSkillSelector";
 import ParentCharacterFilter from "./ParentCharacterFilter";
 import PinkSparkSelector from "./PinkSparkSelector";
 import TargetUmaPicker from "./TargetUmaPicker";
@@ -68,6 +70,7 @@ const QuickStartPanel = ({
                 true,
                 defaultSkillSparkStyle,
             ),
+            guaranteedSkillKeys: [],
         });
     });
 
@@ -80,6 +83,7 @@ const QuickStartPanel = ({
     const [skillSparkStyle, setSkillSparkStyle] = useState<SkillSparkStyle>(initialState.skillSparkStyle);
     const [autoStyleSparks, setAutoStyleSparks] = useState(initialState.autoStyleSparks);
     const [directPinkKeys, setDirectPinkKeys] = useState<number[]>(initialState.directPinkKeys);
+    const [guaranteedSkillKeys, setGuaranteedSkillKeys] = useState<number[]>(initialState.guaranteedSkillKeys);
 
     useEffect(() => {
         saveQuickStartState({
@@ -92,6 +96,7 @@ const QuickStartPanel = ({
             skillSparkStyle,
             autoStyleSparks,
             directPinkKeys,
+            guaranteedSkillKeys,
         });
     }, [
         mode,
@@ -103,6 +108,7 @@ const QuickStartPanel = ({
         skillSparkStyle,
         autoStyleSparks,
         directPinkKeys,
+        guaranteedSkillKeys,
     ]);
 
     const plan = useMemo(
@@ -135,7 +141,8 @@ const QuickStartPanel = ({
                 conditions: plan.conditions,
                 pinkPreset,
                 skillSparkStyle,
-                directPinkKeys: mode === "gp" ? directPinkKeys : [],
+                directPinkKeys: mode === "gp" || mode === "loopa" ? directPinkKeys : [],
+                guaranteedSkillKeys: mode === "loopa" ? guaranteedSkillKeys : [],
             },
             scoring,
             moeAptitudeFilters: plan.moeAptitudeFilters,
@@ -203,9 +210,16 @@ const QuickStartPanel = ({
                         >
                             GP
                         </Button>
+                        <Button
+                            variant={mode === "loopa" ? "primary" : "outline-secondary"}
+                            onClick={() => setMode("loopa")}
+                        >
+                            Loopa
+                        </Button>
                     </ButtonGroup>
                     <p className="best-combo-hint">
-                        Parent searches Best combo. GP searches Best GP combo.
+                        Parent searches Best combo. GP searches Best GP combo. Loopa searches Best Loopa combo
+                        for expected T0–T4 skill sparks over 100 runs.
                     </p>
                 </div>
 
@@ -263,6 +277,10 @@ const QuickStartPanel = ({
                                 autoStyleSparks,
                                 nextStyle,
                             ));
+                            const nextSkillKeys = new Set(
+                                getLoopaSkillPresets(nextStyle).map(preset => preset.key),
+                            );
+                            setGuaranteedSkillKeys(keys => keys.filter(key => nextSkillKeys.has(key)));
                         }}
                     >
                         {SKILL_SPARK_STYLE_DEFINITIONS.map(style => (
@@ -324,13 +342,40 @@ const QuickStartPanel = ({
                 </div>
             </div>
 
-            {mode === "gp" && (
+            {(mode === "gp" || mode === "loopa") && (
                 <div className="quick-start-direct-pinks">
                     <span className="best-combo-label">Direct parent pink sparks allowed</span>
                     <PinkSparkSelector selected={directPinkKeys} onChange={setDirectPinkKeys} />
                     <p className="best-combo-hint">
                         Checks only each selected parent's own pink sparks, not its grandparents. Leave all
                         off to allow any pink spark.
+                    </p>
+                </div>
+            )}
+
+            {mode === "loopa" && (
+                <div className="quick-start-direct-pinks">
+                    <div className="best-combo-parent-requirements-header">
+                        <span className="best-combo-label">Guaranteed learned every run</span>
+                        <Button
+                            size="sm"
+                            variant="outline-secondary"
+                            disabled={guaranteedSkillKeys.length === 0}
+                            onClick={() => setGuaranteedSkillKeys([])}
+                        >
+                            Clear
+                        </Button>
+                    </div>
+                    <LoopaSkillSelector
+                        style={skillSparkStyle}
+                        selected={guaranteedSkillKeys}
+                        targetCardId={targetCardId}
+                        onChange={setGuaranteedSkillKeys}
+                    />
+                    <p className="best-combo-hint">
+                        T0–T4 skills for the selected preset. Checked skills skip the inherit roll; their
+                        spawn chance still benefits from same-skill copies in the six-member lineage. Target
+                        innate/awakening skills are always guaranteed.
                     </p>
                 </div>
             )}
@@ -424,7 +469,11 @@ const QuickStartPanel = ({
                     onClick={handleSearch}
                     disabled={!plan || veterans.length === 0}
                 >
-                    Search {mode === "gp" ? "Best GP combo" : "Best combo"}
+                    {mode === "loopa"
+                        ? "Search Best Loopa combo"
+                        : mode === "gp"
+                            ? "Search Best GP combo"
+                            : "Search Best combo"}
                 </Button>
                 {useUmaMoe && (
                     <span className="best-combo-hint">

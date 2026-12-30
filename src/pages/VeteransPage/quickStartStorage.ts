@@ -1,6 +1,11 @@
 import UMDatabaseWrapper from "../../data/UMDatabaseWrapper";
 import { isPlayableCharacter } from "../../data/GameToraCharacterSkills";
-import { TRACK_PINK_PRESETS, PINK_TYPE_DEFINITIONS, SKILL_SPARK_STYLE_DEFINITIONS } from "./customScoring";
+import {
+    TRACK_PINK_PRESETS,
+    PINK_TYPE_DEFINITIONS,
+    SKILL_SPARK_STYLE_DEFINITIONS,
+    getLoopaSkillPresets,
+} from "./customScoring";
 import { QuickStartMode } from "./quickStart";
 import { PinkPresetKey, SkillSparkStyle } from "./types";
 
@@ -16,11 +21,27 @@ export type QuickStartRememberedState = {
     skillSparkStyle: SkillSparkStyle;
     autoStyleSparks: boolean;
     directPinkKeys: number[];
+    guaranteedSkillKeys: number[];
 };
 
 const PINK_KEYS = new Set(PINK_TYPE_DEFINITIONS.map(definition => Number(definition.key)));
 const PRESET_KEYS = new Set(TRACK_PINK_PRESETS.map(preset => preset.key));
 const STYLE_KEYS = new Set(SKILL_SPARK_STYLE_DEFINITIONS.map(style => style.key));
+const LOOPA_SKILL_KEYS = new Set(
+    SKILL_SPARK_STYLE_DEFINITIONS.flatMap(definition =>
+        getLoopaSkillPresets(definition.key).map(preset => preset.key)
+    ),
+);
+
+const normalizeNumberKeys = (value: unknown, allowed: Set<number>): number[] => {
+    if (!Array.isArray(value)) return [];
+
+    return Array.from(new Set(
+        value.filter((key): key is number =>
+            typeof key === "number" && Number.isInteger(key) && allowed.has(key),
+        ),
+    ));
+};
 
 const normalizeCardId = (value: unknown): number | null => {
     if (typeof value !== "number" || !Number.isInteger(value) || value <= 0) return null;
@@ -61,7 +82,13 @@ export const loadQuickStartState = (
             : defaults.skillSparkStyle;
 
         return {
-            mode: parsed.mode === "gp" ? "gp" : parsed.mode === "parent" ? "parent" : defaults.mode,
+            mode: parsed.mode === "gp"
+                ? "gp"
+                : parsed.mode === "loopa"
+                    ? "loopa"
+                    : parsed.mode === "parent"
+                        ? "parent"
+                        : defaults.mode,
             useUmaMoe: typeof parsed.useUmaMoe === "boolean"
                 ? parsed.useUmaMoe
                 : defaults.useUmaMoe,
@@ -87,6 +114,9 @@ export const loadQuickStartState = (
                         ),
                 ))
                 : defaults.directPinkKeys,
+            guaranteedSkillKeys: Array.isArray(parsed.guaranteedSkillKeys)
+                ? normalizeNumberKeys(parsed.guaranteedSkillKeys, LOOPA_SKILL_KEYS)
+                : defaults.guaranteedSkillKeys,
         };
     } catch {
         return defaults;

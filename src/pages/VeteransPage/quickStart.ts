@@ -5,7 +5,7 @@ let nextPresetId = 1;
 
 export const nextQuickStartPresetId = (): number => nextPresetId++;
 
-export type QuickStartMode = "parent" | "gp";
+export type QuickStartMode = "parent" | "gp" | "loopa";
 
 export type QuickStartPreset = {
     id: number;
@@ -22,6 +22,8 @@ export type QuickStartPreset = {
     skillSparkStyle: SkillSparkStyle;
     /** Direct-parent pink aptitude keys allowed in the combo search. Empty means any. */
     directPinkKeys: number[];
+    /** Loopa T0–T4 skill preset keys that are guaranteed learned every run. */
+    guaranteedSkillKeys: number[];
 };
 
 export type QuickStartRequest = {

@@ -12,6 +12,7 @@ import { getGuaranteedCardSkills, getGuaranteedCharacterSkills } from "../../dat
 import { AptitudeGrade, getCardBaseAptitudes, getCharacterBaseAptitudes } from "../../data/GameToraCharacterAptitudes";
 import {
     getEffectiveSkillSparkWeights,
+    getLoopaSkillPresets,
     getOffStylePinkPenalty,
     getSparkScoreValue,
     getWhiteSparkPresetTier,
@@ -200,7 +201,7 @@ export type BestComboScoreBreakdown = {
     statSources: StatSourceBreakdownMap;
 };
 
-export type BestComboMode = "target" | "gp";
+export type BestComboMode = "target" | "gp" | "loopa";
 
 export type GpSkillChance = {
     name: string;
@@ -212,6 +213,21 @@ export type GpSkillChance = {
     combinedChance: number;
     value: number;
     contribution: number;
+};
+
+export type LoopaSkillExpectation = {
+    name: string;
+    factorId: number;
+    tier: string;
+    isGuaranteed: boolean;
+    parentOwners: number;
+    lineageMembers: number;
+    inheritChance: number;
+    spawnChance: number;
+    /** Chance to spawn once during a single run, as a percentage. */
+    combinedChance: number;
+    /** Expected number of spawned copies over 100 runs. */
+    expectedPer100Runs: number;
 };
 
 export type GpAptitudeSparkProgress = {
@@ -267,6 +283,9 @@ export type BestComboResult = {
     gpPinkScore: number;
     gpAptitudeProgress: GpAptitudeSparkProgress[];
     gpAptitudeScore: number;
+    loopaSkills: LoopaSkillExpectation[];
+    /** Expected T0–T4 skill sparks spawned on the resulting Loopa target per 100 runs. */
+    loopaScore: number;
     firstTree: Record<AptitudeSourceSlot, number>;
     secondTree: Record<AptitudeSourceSlot, number>;
 };
@@ -947,6 +966,115 @@ const getGpSkillScore = (
     };
 };
 
+const getLoopaSkillScore = (
+    first: VeteranAptitudeData,
+    second: VeteranAptitudeData,
+    firstTree: Record<AptitudeSourceSlot, number>,
+    secondTree: Record<AptitudeSourceSlot, number>,
+    customConfig: CustomScoringConfig,
+    guaranteedTargetSkills: Set<string>,
+    guaranteedSkillKeys: number[] | null,
+): {
+    score: number;
+    skills: LoopaSkillExpectation[];
+} => {
+    const presets = getLoopaSkillPresets(customConfig.skillSparkStyle);
+    const tierOrder = new Map(presets.map((preset, index) => [preset.key, index]));
+    const guaranteedKeys = new Set(guaranteedSkillKeys ?? []);
+    const targetGuaranteedKeys = new Set(
+        presets
+            .filter(preset => guaranteedTargetSkills.has(preset.label))
+            .map(preset => preset.key),
+    );
+    const groups = new Map<number, {
+        preset: (typeof presets)[number];
+        nonePerInheritance: number;
+        lineageMembers: Set<string>;
+        parentOwners: Set<number>;
+    }>();
+
+    for (const preset of presets) {
+        groups.set(preset.key, {
+            preset,
+            nonePerInheritance: 1,
+            lineageMembers: new Set<string>(),
+            parentOwners: new Set<number>(),
+        });
+    }
+
+    const addFactors = (
+        factors: FactorItem[],
+        tree: Record<AptitudeSourceSlot, number>,
+        parentIndex: number,
+    ) => {
+        for (const factor of factors) {
+            if (factor.category !== 5) continue;
+
+            const key = Math.floor(factor.factorId / 100);
+            const group = groups.get(key);
+            if (!group) continue;
+
+            const perInheritance = calculateSparkChance(
+                factor.category,
+                factor.factorId,
+                factor.level,
+                tree[factor.sourceSlot],
+            );
+            if (perInheritance === null) continue;
+
+            group.nonePerInheritance *= Math.max(0, 1 - perInheritance / 100);
+            group.lineageMembers.add(`${parentIndex}:${factor.sourceSlot}`);
+            if (factor.sourceSlot === "self") {
+                group.parentOwners.add(parentIndex);
+            }
+        }
+    };
+
+    addFactors(first.allFactors, firstTree, 1);
+    addFactors(second.allFactors, secondTree, 2);
+
+    const skills: LoopaSkillExpectation[] = [];
+    let score = 0;
+
+    for (const [key, group] of groups) {
+        const isGuaranteed = guaranteedKeys.has(key) || targetGuaranteedKeys.has(key);
+        const lineageMembers = group.lineageMembers.size;
+        const parentOwners = group.parentOwners.size;
+        const inheritChance = isGuaranteed
+            ? 100
+            : (1 - group.nonePerInheritance * group.nonePerInheritance) * 100;
+        const spawnChance = Math.min(
+            100,
+            getSkillSpawnBaseChance(group.preset.label) * Math.pow(1.1, lineageMembers),
+        );
+        const combinedChance = inheritChance * spawnChance / 100;
+
+        skills.push({
+            name: group.preset.label,
+            factorId: group.preset.key * 100 + 3,
+            tier: group.preset.tier,
+            isGuaranteed,
+            parentOwners,
+            lineageMembers,
+            inheritChance,
+            spawnChance,
+            combinedChance,
+            expectedPer100Runs: combinedChance,
+        });
+        score += combinedChance;
+    }
+
+    skills.sort((a, b) =>
+        b.expectedPer100Runs - a.expectedPer100Runs
+        || b.lineageMembers - a.lineageMembers
+        || (tierOrder.get(Math.floor(a.factorId / 100)) ?? 0)
+            - (tierOrder.get(Math.floor(b.factorId / 100)) ?? 0)
+        || a.name.localeCompare(b.name),
+    );
+
+    return { score, skills };
+};
+
 export const evaluateBestCombos = (
     veterans: Veteran[],
     targetCharaId: number,
@@ -962,6 +1090,7 @@ export const evaluateBestCombos = (
     mode: BestComboMode = "target",
     allowedDirectPinkKeys: number[] | null = null,
     optimizeGpSparks = false,
+    guaranteedLoopaSkillKeys: number[] | null = null,
 ): BestComboEvaluation => {
     const dataMap = dataByVeteran ?? new Map(veterans.map(veteran => [veteran, buildVeteranAptitudeData(veteran)]));
     const soloAffinity = new Map<Veteran, number>();
@@ -991,7 +1120,7 @@ export const evaluateBestCombos = (
     const targetBaseAptitudes = targetCardId !== null
         ? getCardBaseAptitudes(targetCardId)
         : getCharacterBaseAptitudes(targetCharaId);
-    const guaranteedTargetSkills = mode === "gp"
+    const guaranteedTargetSkills = mode === "gp" || mode === "loopa"
         ? targetCardId !== null
             ? getGuaranteedCardSkills(targetCardId)
             : getGuaranteedCharacterSkills(targetCharaId)
@@ -1110,6 +1239,8 @@ export const evaluateBestCombos = (
             let gpSkillScore = 0;
             let gpBlueScore = 0;
             let gpPinkScore = 0;
+            let loopaSkills: LoopaSkillExpectation[] = [];
+            let loopaScore = 0;
             const gpAptitudeProgress = mode === "gp"
                 ? getGpAptitudeSparkProgress(first, second, targetCardId)
                 : [];
@@ -1146,16 +1277,39 @@ export const evaluateBestCombos = (
                             statSources: createStatSources(),
                         };
                     })()
-                    : getComboScore(
-                        first,
-                        second,
-                        firstTree,
-                        secondTree,
-                        sAptitudeKeys,
-                        sChances,
-                        scoringConfig,
-                        scoreWeights,
-                    )
+                    : mode === "loopa"
+                        ? (() => {
+                            const loopa = getLoopaSkillScore(
+                                first,
+                                second,
+                                firstTree,
+                                secondTree,
+                                scoringConfig,
+                                guaranteedTargetSkills,
+                                guaranteedLoopaSkillKeys,
+                            );
+                            loopaSkills = loopa.skills;
+                            loopaScore = loopa.score;
+                            return {
+                                sTargets: 0,
+                                sparks: loopa.score,
+                                stats: 0,
+                                otherStylePenalty: 0,
+                                total: loopa.score,
+                                statGains: createStatGains(),
+                                statSources: createStatSources(),
+                            };
+                        })()
+                        : getComboScore(
+                            first,
+                            second,
+                            firstTree,
+                            secondTree,
+                            sAptitudeKeys,
+                            sChances,
+                            scoringConfig,
+                            scoreWeights,
+                        )
                 : {
                     sTargets: 0,
                     sparks: 0,
@@ -1185,6 +1339,8 @@ export const evaluateBestCombos = (
                 gpPinkScore,
                 gpAptitudeProgress,
                 gpAptitudeScore,
+                loopaSkills,
+                loopaScore,
                 firstTree,
                 secondTree,
             });

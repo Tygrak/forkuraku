@@ -1695,6 +1695,58 @@
   border-top: 1px solid var(--haku-border);
 }
 
+.loopa-skill-selector {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 6px 14px;
+  max-height: 320px;
+  margin-top: 8px;
+  padding-right: 4px;
+  overflow-y: auto;
+}
+
+.loopa-skill-option.form-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  min-height: 24px;
+  margin: 0;
+  padding-left: 0;
+  font-size: 0.74rem;
+}
+
+.loopa-skill-option .form-check-input {
+  flex-shrink: 0;
+  margin: 2px 0 0;
+}
+
+.loopa-skill-option .form-check-label {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  line-height: 1.3;
+  cursor: pointer;
+}
+
+.loopa-skill-option.is-target-guaranteed .form-check-label {
+  cursor: default;
+}
+
+.loopa-skill-name {
+  color: var(--haku-text-primary);
+  font-weight: 600;
+}
+
+.loopa-skill-target-tag {
+  padding: 1px 5px;
+  border: 1px solid rgba(102, 126, 234, 0.35);
+  border-radius: 999px;
+  color: #a8b8ff;
+  font-size: 0.6rem;
+  font-weight: 700;
+}
+
 .pink-spark-selector {
   display: flex;
   flex-wrap: wrap;
