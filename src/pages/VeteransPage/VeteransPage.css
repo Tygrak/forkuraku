@@ -133,6 +133,60 @@
   color: #ffc107;
   background: rgba(255, 193, 7, 0.12);
   border: 1px solid rgba(255, 193, 7, 0.4);
+  cursor: help;
+}
+
+.vet-custom-score-badge:focus-visible {
+  outline: 2px solid rgba(255, 193, 7, 0.65);
+  outline-offset: 1px;
+}
+
+.vet-custom-score-tooltip .tooltip-inner {
+  max-width: 320px;
+  padding: 9px 11px;
+  text-align: left;
+  line-height: 1.45;
+}
+
+.vet-custom-score-breakdown {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 210px;
+  font-size: 0.75rem;
+}
+
+.vet-custom-score-breakdown-title {
+  margin-bottom: 3px;
+  font-weight: 700;
+  color: #ffc107;
+}
+
+.vet-custom-score-breakdown-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.vet-custom-score-breakdown-row > span:last-child {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.vet-custom-score-breakdown-row--subtotal {
+  margin-top: 2px;
+  padding-top: 4px;
+  border-top: 1px solid rgba(255, 255, 255, 0.16);
+  font-weight: 600;
+}
+
+.vet-custom-score-breakdown-row--total {
+  margin-top: 2px;
+  padding-top: 4px;
+  border-top: 1px solid rgba(255, 255, 255, 0.16);
+  font-weight: 700;
+  color: #ffc107;
 }
 
 .vet-meta-badges {
@@ -213,6 +267,22 @@
   border-color: rgba(255, 215, 0, 0.25);
 }
 
+.factor-pill--gp-separator {
+  position: relative;
+  margin-left: 22px;
+}
+
+.factor-pill--gp-separator::before {
+  content: "";
+  position: absolute;
+  left: -14px;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.35);
+}
+
 .factor-pill .pill-stars {
   letter-spacing: -1px;
 }
@@ -284,6 +354,47 @@
   color: var(--haku-text-secondary);
   font-size: 0.78rem;
   white-space: nowrap;
+}
+
+.vet-expected-stats {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 2px;
+}
+
+.vet-expected-stats-title {
+  margin-right: 3px;
+  color: var(--haku-text-muted);
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  cursor: help;
+}
+
+.vet-expected-stat-chip {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  padding: 1px 7px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.05);
+  cursor: help;
+}
+
+.vet-expected-stat-name {
+  color: var(--haku-text-secondary);
+  font-size: 0.66rem;
+}
+
+.vet-expected-stat-value {
+  color: #9ccc65;
+  font-size: 0.7rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
 
 .race-wins-section {
@@ -2760,6 +2871,7 @@
   font-weight: 700;
   letter-spacing: 0.05em;
   text-transform: uppercase;
+  cursor: help;
 }
 
 .best-combo-stat-chip {

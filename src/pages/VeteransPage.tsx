@@ -31,6 +31,7 @@ import {
     loadCustomScoringConfig,
     saveCustomScoringConfig,
 } from "./VeteransPage/customScoring";
+import type { CustomScoreBreakdown } from "./VeteransPage/customScoring";
 import SupportCardSearchPanel from "./VeteransPage/SupportCardSearchPanel";
 import { searchUmaMoeVeterans, UmaMoeSearchFilters, UmaMoeSearchResult } from "./VeteransPage/umaMoeSearch";
 import { loadUmaMoeApiKey, saveUmaMoeApiKey } from "../config/umaMoe";
@@ -192,12 +193,12 @@ export default function VeteransPage() {
         && !!moeMeta
         && moeMeta.page + 1 < moeMeta.totalPages;
 
-    const customScores = useMemo(() => {
+    const customScoreBreakdowns = useMemo(() => {
         if (activeSort !== "custom") return null;
 
-        const scores = new Map<Veteran, number>();
+        const scores = new Map<Veteran, CustomScoreBreakdown>();
         for (const veteran of veterans) {
-            scores.set(veteran, calculateCustomScore(veteran, customScoringConfig, customScoreContext).total);
+            scores.set(veteran, calculateCustomScore(veteran, customScoringConfig, customScoreContext));
         }
         return scores;
     }, [veterans, activeSort, customScoringConfig, customScoreContext]);
@@ -946,20 +947,24 @@ export default function VeteransPage() {
                     </div>
 
                     <div className="vet-grid">
-                        {displayVeterans.map((veteran, index) => (
-                            <VeteranCard
-                                key={`${veteran.card_id}-${index}`}
-                                veteran={veteran}
-                                config={FILTER_CONFIG}
-                                affinityCharaId={affinityCharaId}
-                                legacyParent1={affinityParent1}
-                                legacyParent2={affinityParent2}
-                                onSelectForSlot={handleSelectForSlot}
-                                customScore={customScores?.get(veteran)}
-                                sparkDisplayMode={sparkDisplayMode}
-                                highlightedFactorKeys={searchHighlightedFactorKeys}
-                            />
-                        ))}
+                        {displayVeterans.map((veteran, index) => {
+                            const customScoreBreakdown = customScoreBreakdowns?.get(veteran);
+                            return (
+                                <VeteranCard
+                                    key={`${veteran.card_id}-${index}`}
+                                    veteran={veteran}
+                                    config={FILTER_CONFIG}
+                                    affinityCharaId={affinityCharaId}
+                                    legacyParent1={affinityParent1}
+                                    legacyParent2={affinityParent2}
+                                    onSelectForSlot={handleSelectForSlot}
+                                    customScore={customScoreBreakdown?.total}
+                                    customScoreBreakdown={customScoreBreakdown}
+                                    sparkDisplayMode={sparkDisplayMode}
+                                    highlightedFactorKeys={searchHighlightedFactorKeys}
+                                />
+                            );
+                        })}
                     </div>
                 </>
             )}

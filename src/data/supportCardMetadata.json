@@ -1051,6 +1051,18 @@
     "rarity": 3,
     "type": "power"
   },
+  "30138": {
+    "rarity": 3,
+    "type": "power"
+  },
+  "30139": {
+    "rarity": 3,
+    "type": "stamina"
+  },
+  "30140": {
+    "rarity": 3,
+    "type": "speed"
+  },
   "30145": {
     "rarity": 3,
     "type": "power"

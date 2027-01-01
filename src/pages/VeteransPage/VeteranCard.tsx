@@ -1,16 +1,27 @@
-import React, { useMemo, useState } from "react";
-import { Modal } from "react-bootstrap";
+import React, { useId, useMemo, useState } from "react";
+import { Modal, OverlayTrigger, Tooltip } from "react-bootstrap";
 import "./VeteransPage.css";
 import "../../features/umalogs/components/HorseProfile.css";
 import { SparkDisplayMode, Veteran } from "./types";
+import type { CustomScoreBreakdown } from "./customScoring";
 import {
     aggregateFactors,
     calculateAffinity,
+    calculateGrandparentAffinity,
     calculatePairAffinity,
     calculateRaceBonus,
     calculateSparkChance,
     getFactorCategory,
 } from "../../data/VeteransHelper";
+import {
+    AVERAGE_DIRECT_PARENT_AFFINITY,
+    AVERAGE_GP_AFFINITY,
+    STAT_KEYS,
+    STAT_LABELS,
+    calculateExpectedStats,
+    type ExpectedStatsBreakdown,
+    type StatKey,
+} from "./expectedStats";
 import { getCardName, formatCardName, getCharaImageUrl, getFactorColor } from "./VeteransUIHelper";
 import { getRankIcon } from "../../components/RaceDataPresenter/components/CharaList/rankUtils";
 import AssetLoader from "../../data/AssetLoader";
@@ -32,6 +43,12 @@ type GroupedFactor = {
     counts: Record<"self" | "gp1" | "gp2", number>;
     levels: Record<"self" | "gp1" | "gp2", number>;
 };
+
+const isSameVeteran = (a: Veteran | null | undefined, b: Veteran | null | undefined): boolean =>
+    !!a && !!b && (
+        a === b
+        || (a.trained_chara_id != null && a.trained_chara_id === b.trained_chara_id)
+    );
 interface VeteranCardProps {
     veteran: Veteran;
     config: any;
@@ -41,6 +58,7 @@ interface VeteranCardProps {
     onSelectForSlot?: (veteran: Veteran, slot: "p1" | "p2") => void;
     treeAffinities?: Record<"self" | "gp1" | "gp2", number>;
     customScore?: number;
+    customScoreBreakdown?: CustomScoreBreakdown;
     sparkDisplayMode?: SparkDisplayMode;
     highlightedFactorKeys?: Set<number>;
 }
@@ -54,9 +72,11 @@ const VeteranCard: React.FC<VeteranCardProps> = ({
     onSelectForSlot,
     treeAffinities,
     customScore,
+    customScoreBreakdown,
     sparkDisplayMode = "separate",
     highlightedFactorKeys,
 }) => {
+    const customScoreTooltipId = useId();
     const [showRaces, setShowRaces] = useState(false);
     const [showProfile, setShowProfile] = useState(false);
     const [friendCodeCopied, setFriendCodeCopied] = useState(false);
@@ -64,6 +84,36 @@ const VeteranCard: React.FC<VeteranCardProps> = ({
     const parent1 = veteran.succession_chara_array.find(p => p.position_id === 10);
     const parent2 = veteran.succession_chara_array.find(p => p.position_id === 20);
     const aggregated = useMemo(() => aggregateFactors(veteran), [veteran]);
+    const expectedTreeAffinities = useMemo<Record<"self" | "gp1" | "gp2", number>>(() => {
+        if (treeAffinities) return treeAffinities;
+        if (affinityCharaId == null) {
+            return {
+                self: AVERAGE_DIRECT_PARENT_AFFINITY,
+                gp1: AVERAGE_GP_AFFINITY,
+                gp2: AVERAGE_GP_AFFINITY,
+            };
+        }
+
+        const otherLegacyParent = isSameVeteran(veteran, legacyParent1)
+            ? legacyParent2
+            : isSameVeteran(veteran, legacyParent2)
+                ? legacyParent1
+                : null;
+        const pairAffinity = otherLegacyParent
+            ? calculatePairAffinity(veteran, otherLegacyParent)
+            : 0;
+
+        return {
+            self: calculateAffinity(veteran, affinityCharaId) + pairAffinity,
+            gp1: calculateGrandparentAffinity(parent1, veteran, affinityCharaId),
+            gp2: calculateGrandparentAffinity(parent2, veteran, affinityCharaId),
+        };
+    }, [treeAffinities, affinityCharaId, veteran, legacyParent1, legacyParent2, parent1, parent2]);
+    const expectedStats = useMemo(
+        () => calculateExpectedStats(aggregated, expectedTreeAffinities),
+        [aggregated, expectedTreeAffinities],
+    );
+    const hasExpectedStats = STAT_KEYS.some(stat => expectedStats.statGains[stat] > 0.0001);
     const groupedFactors = useMemo(() => {
         if (sparkDisplayMode === "separate") return [];
 
@@ -154,6 +204,53 @@ const VeteranCard: React.FC<VeteranCardProps> = ({
 
     const renderStars = (level: number, isGolden: boolean) => {
         return <span style={{ color: isGolden ? "#FFD700" : "inherit" }}>{"★".repeat(level)}</span>;
+    };
+
+    const formatScoreValue = (value: number): string =>
+        value.toLocaleString(undefined, { maximumFractionDigits: 2 });
+
+    const formatScoreMultiplier = (value: number): string =>
+        value.toLocaleString(undefined, { maximumFractionDigits: 3 });
+
+    const renderCustomScoreBreakdownRow = (label: string, value: string, className = "") => (
+        <div className={`vet-custom-score-breakdown-row${className ? ` ${className}` : ""}`}>
+            <span>{label}</span>
+            <span>{value}</span>
+        </div>
+    );
+
+    const formatExpectedStatsSummary = (
+        breakdown: ExpectedStatsBreakdown,
+        affinities: Record<"self" | "gp1" | "gp2", number>,
+    ): string => [
+        "Expected stats per average run (2 inheritance events)",
+        ...STAT_KEYS.map(stat => {
+            const owners = breakdown.statOwners[stat];
+            return `${STAT_LABELS[stat]}: direct parent +${owners.direct.toFixed(1)}`
+                + ` / parent + GP +${breakdown.statGains[stat].toFixed(1)}`;
+        }),
+        "",
+        treeAffinities || affinityCharaId != null
+            ? `Affinity used — direct parent ${affinities.self}, GP1 ${affinities.gp1}, GP2 ${affinities.gp2}`
+            : `No main uma selected; using average affinity (direct parent ${affinities.self}, GP1 ${affinities.gp1}, GP2 ${affinities.gp2}).`,
+    ].join("\n");
+
+    const formatExpectedStatBreakdown = (
+        breakdown: ExpectedStatsBreakdown,
+        stat: StatKey,
+    ): string => {
+        const sources = breakdown.statSources[stat];
+        const owners = breakdown.statOwners[stat];
+        return [
+            `Direct parent: +${owners.direct.toFixed(1)}`,
+            `Parent + GP: +${breakdown.statGains[stat].toFixed(1)}`,
+            `GP only: +${owners.gp.toFixed(1)}`,
+            "",
+            `Blue initial: +${sources.blueInitial.toFixed(1)}`,
+            `Blue mid-run: +${sources.blueMid.toFixed(1)}`,
+            `Race: +${sources.race.toFixed(1)}`,
+            `Scenario: +${sources.scenario.toFixed(1)}`,
+        ].join("\n");
     };
 
     const handleImgError = (e: React.SyntheticEvent<HTMLImageElement>) => {
@@ -255,12 +352,61 @@ const VeteranCard: React.FC<VeteranCardProps> = ({
                                 {formatCardName(getCardName(veteran.card_id))}
                             </span>
                             {customScore !== undefined && (
-                                <span
-                                    className="vet-custom-score-badge"
-                                    title="Custom score"
-                                >
-                                    {customScore.toLocaleString(undefined, { maximumFractionDigits: 2 })} pts
-                                </span>
+                                customScoreBreakdown ? (
+                                    <OverlayTrigger
+                                        placement="bottom"
+                                        trigger={["hover", "focus"]}
+                                        overlay={
+                                            <Tooltip id={customScoreTooltipId} className="vet-custom-score-tooltip">
+                                                <div className="vet-custom-score-breakdown">
+                                                    <div className="vet-custom-score-breakdown-title">Custom score breakdown</div>
+                                                    {renderCustomScoreBreakdownRow("Blues", formatScoreValue(customScoreBreakdown.blues))}
+                                                    {renderCustomScoreBreakdownRow("Pinks", formatScoreValue(customScoreBreakdown.pinks))}
+                                                    {renderCustomScoreBreakdownRow("Uniques", formatScoreValue(customScoreBreakdown.uniques))}
+                                                    {renderCustomScoreBreakdownRow("Scenarios", formatScoreValue(customScoreBreakdown.scenarios))}
+                                                    {renderCustomScoreBreakdownRow("Skill sparks", formatScoreValue(customScoreBreakdown.skillSparks))}
+                                                    {renderCustomScoreBreakdownRow(
+                                                        "Base score",
+                                                        formatScoreValue(customScoreBreakdown.base),
+                                                        "vet-custom-score-breakdown-row--subtotal",
+                                                    )}
+                                                    {renderCustomScoreBreakdownRow(
+                                                        customScoreBreakdown.maxAffinity > 0
+                                                            ? `Affinity (${formatScoreValue(customScoreBreakdown.affinity)} / ${formatScoreValue(customScoreBreakdown.maxAffinity)})`
+                                                            : "Affinity",
+                                                        `×${formatScoreMultiplier(customScoreBreakdown.affinityMultiplier)}`,
+                                                    )}
+                                                    {customScoreBreakdown.otherStylePenalty > 0 && renderCustomScoreBreakdownRow(
+                                                        "Off-style pink penalty",
+                                                        `-${formatScoreValue(customScoreBreakdown.otherStylePenalty)}`,
+                                                    )}
+                                                    {renderCustomScoreBreakdownRow(
+                                                        "Total",
+                                                        `${formatScoreValue(customScoreBreakdown.total)} pts`,
+                                                        "vet-custom-score-breakdown-row--total",
+                                                    )}
+                                                </div>
+                                            </Tooltip>
+                                        }
+                                    >
+                                        <span
+                                            className="vet-custom-score-badge"
+                                            tabIndex={0}
+                                            aria-label={`Custom score ${formatScoreValue(customScore)} points. Hover for breakdown.`}
+                                            onClick={e => e.stopPropagation()}
+                                            onKeyDown={e => e.stopPropagation()}
+                                        >
+                                            {formatScoreValue(customScore)} pts
+                                        </span>
+                                    </OverlayTrigger>
+                                ) : (
+                                    <span
+                                        className="vet-custom-score-badge"
+                                        title="Custom score"
+                                    >
+                                        {formatScoreValue(customScore)} pts
+                                    </span>
+                                )
                             )}
                         </div>
                         <div className="vet-meta-badges">
@@ -324,18 +470,28 @@ const VeteranCard: React.FC<VeteranCardProps> = ({
                                             const sourceOrder = { self: 0, gp1: 1, gp2: 2 };
                                             return sourceOrder[a.sourceSlot] - sourceOrder[b.sourceSlot];
                                         }
+                                        if (catId === 5) {
+                                            const aGroup = a.sourceSlot === "self" ? 0 : 1;
+                                            const bGroup = b.sourceSlot === "self" ? 0 : 1;
+                                            if (aGroup !== bGroup) return aGroup - bGroup;
+                                        }
                                         return Number(isSearchHighlighted(b.factorId)) - Number(isSearchHighlighted(a.factorId));
                                     });
                                 if (group.length === 0) return null;
+                                const firstGpIndex = catId === 5
+                                    ? group.findIndex(f => f.sourceSlot !== "self")
+                                    : -1;
+                                const hasSelfSkillSparks = catId === 5 && firstGpIndex > 0;
                                 return (
                                     <div className="factor-group" key={catId}>
                                         <div className="factor-pills">
                                             {group.map((factor, idx) => {
                                                 const highlighted = highlightedFactorKeys?.has(Math.floor(factor.factorId / 100));
+                                                const gpSeparator = hasSelfSkillSparks && idx === firstGpIndex;
                                                 return (
                                                     <span
                                                         key={idx}
-                                                        className={`factor-pill${factor.isGold ? " gold" : ""}${highlighted ? " factor-pill--search-match" : ""}`}
+                                                        className={`factor-pill${factor.isGold ? " gold" : ""}${highlighted ? " factor-pill--search-match" : ""}${gpSeparator ? " factor-pill--gp-separator" : ""}`}
                                                     >
                                                         <span style={{ color: getFactorColor(factor.factorId, config) }}>
                                                             {factor.name}
@@ -434,6 +590,31 @@ const VeteranCard: React.FC<VeteranCardProps> = ({
                                     </div>
                                 );
                             })}
+                        </div>
+                    )}
+
+                    {hasExpectedStats && (
+                        <div className="vet-expected-stats">
+                            <span
+                                className="vet-expected-stats-title"
+                                title={formatExpectedStatsSummary(expectedStats, expectedTreeAffinities)}
+                            >
+                                Expected stats
+                            </span>
+                            {STAT_KEYS.map(stat => (
+                                <span
+                                    className="vet-expected-stat-chip"
+                                    key={stat}
+                                    title={formatExpectedStatBreakdown(expectedStats, stat)}
+                                >
+                                    <span className="vet-expected-stat-name">
+                                        {STAT_LABELS[stat]}
+                                    </span>
+                                    <strong className="vet-expected-stat-value">
+                                        {expectedStats.statGains[stat].toFixed(1)}
+                                    </strong>
+                                </span>
+                            ))}
                         </div>
                     )}
 

@@ -18,6 +18,7 @@ import {
     AptitudeGroup,
     BestComboCondition,
     BestComboConditionMetric,
+    BestComboScoreBreakdown,
     buildVeteranAptitudeData,
     combineSparkBreakdowns,
     BestComboScoreWeights,
@@ -33,6 +34,7 @@ import {
     getTargetBaseAptitudeGrade,
     STAT_KEYS,
     STAT_LABELS,
+    StatOwnerBreakdown,
     StatSourceBreakdown,
 } from "./bestCombo";
 
@@ -130,11 +132,28 @@ const countDirectParentCustomWhiteSparks = (
     return matchedKeys.size;
 };
 
-const formatStatBreakdown = (sources: StatSourceBreakdown): string => [
+const formatStatBreakdown = (
+    sources: StatSourceBreakdown,
+    owners: StatOwnerBreakdown,
+    total: number,
+): string => [
+    `Direct parents: +${owners.direct.toFixed(1)}`,
+    `Parent + GP: +${total.toFixed(1)}`,
+    `GP only: +${owners.gp.toFixed(1)}`,
+    "",
     `Blue initial: +${sources.blueInitial.toFixed(1)}`,
     `Blue mid-run: +${sources.blueMid.toFixed(1)}`,
     `Race: +${sources.race.toFixed(1)}`,
     `Scenario: +${sources.scenario.toFixed(1)}`,
+].join("\n");
+
+const formatExpectedStatsSummary = (breakdown: BestComboScoreBreakdown): string => [
+    "Expected stats per average run",
+    ...STAT_KEYS.map(stat => {
+        const owners = breakdown.statOwners[stat];
+        return `${STAT_LABELS[stat]}: ${breakdown.statGains[stat].toFixed(1)} total`
+            + ` (direct parents ${owners.direct.toFixed(1)}, GP +${owners.gp.toFixed(1)})`;
+    }),
 ].join("\n");
 
 const SparkBreakdownDetails = ({
@@ -1638,12 +1657,21 @@ const BestComboPanel = ({
                                                     <>
                                                         <div className="best-combo-combined">
                                                             <div className="best-combo-stat-gains">
-                                                                <span className="best-combo-stat-gains-title">Expected stats</span>
+                                                                <span
+                                                                    className="best-combo-stat-gains-title"
+                                                                    title={formatExpectedStatsSummary(result.scoreBreakdown)}
+                                                                >
+                                                                    Expected stats
+                                                                </span>
                                                                 {STAT_KEYS.map(stat => (
                                                                     <span
                                                                         className="best-combo-stat-chip"
                                                                         key={stat}
-                                                                        title={formatStatBreakdown(result.scoreBreakdown.statSources[stat])}
+                                                                        title={formatStatBreakdown(
+                                                                            result.scoreBreakdown.statSources[stat],
+                                                                            result.scoreBreakdown.statOwners[stat],
+                                                                            result.scoreBreakdown.statGains[stat],
+                                                                        )}
                                                                     >
                                                                         <span className="best-combo-stat-name">
                                                                             {STAT_LABELS[stat]}

@@ -36362,6 +36362,45 @@
       ]
     },
     {
+      "id": 30138,
+      "name": "[Don't Close Your Eyes Now] Nice Nature",
+      "charaId": 1060,
+      "raceBonus": 5,
+      "raceBonusByLimitBreak": [
+        5,
+        5,
+        5,
+        5,
+        5
+      ]
+    },
+    {
+      "id": 30139,
+      "name": "[Heart Aflutter in the Evening Breeze] Mejiro McQueen",
+      "charaId": 1013,
+      "raceBonus": 5,
+      "raceBonusByLimitBreak": [
+        5,
+        5,
+        5,
+        5,
+        5
+      ]
+    },
+    {
+      "id": 30140,
+      "name": "[Soaring Waltz] Tokai Teio",
+      "charaId": 1003,
+      "raceBonus": 0,
+      "raceBonusByLimitBreak": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
       "id": 30145,
       "name": "[Welcome to Umayuru] Tanino Gimlet",
       "charaId": 1084,

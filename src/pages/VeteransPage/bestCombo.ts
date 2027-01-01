@@ -18,6 +18,26 @@ import {
     getWhiteSparkPresetTier,
 } from "./customScoring";
 import { CustomScoringConfig, SkillSparkStyle, Veteran } from "./types";
+import {
+    addExpectedStatsForFactors,
+    createEmptyExpectedStats,
+    STAT_KEYS,
+    STAT_LABELS,
+    type ExpectedStatsBreakdown,
+    type StatKey,
+} from "./expectedStats";
+
+export { STAT_KEYS, STAT_LABELS };
+export type {
+    StatGainBreakdown,
+    StatGainOwner,
+    StatGainSource,
+    StatKey,
+    StatOwnerBreakdown,
+    StatOwnerBreakdownMap,
+    StatSourceBreakdown,
+    StatSourceBreakdownMap,
+} from "./expectedStats";
 
 export type AptitudeGroup = "Ground" | "Distance" | "Strategy";
 
@@ -171,35 +191,13 @@ export const DEFAULT_BEST_COMBO_SCORE_WEIGHTS: BestComboScoreWeights = {
     gpAptitude: 300,
 };
 
-export type StatKey = "speed" | "stamina" | "power" | "guts" | "wit";
-
-export const STAT_KEYS: StatKey[] = ["speed", "stamina", "power", "guts", "wit"];
-
-export const STAT_LABELS: Record<StatKey, string> = {
-    speed: "Speed",
-    stamina: "Stamina",
-    power: "Power",
-    guts: "Guts",
-    wit: "Wit",
-};
-
-export type StatGainSource = "blueInitial" | "blueMid" | "race" | "scenario";
-
-export type StatSourceBreakdown = Record<StatGainSource, number>;
-
-export type StatGainBreakdown = Record<StatKey, number>;
-
-export type StatSourceBreakdownMap = Record<StatKey, StatSourceBreakdown>;
-
 export type BestComboScoreBreakdown = {
     sTargets: number;
     sparks: number;
     stats: number;
     otherStylePenalty: number;
     total: number;
-    statGains: StatGainBreakdown;
-    statSources: StatSourceBreakdownMap;
-};
+} & ExpectedStatsBreakdown;
 
 export type BestComboMode = "target" | "gp" | "loopa";
 
@@ -553,23 +551,6 @@ const getAptitudeProcChances = (distribution: number[], maxProcs: number): numbe
 const getGrandparent = (veteran: Veteran, positionId: 10 | 20) =>
     veteran.succession_chara_array.find(parent => parent.position_id === positionId);
 
-// Guide inheritance stat table:
-// - Blue initial +5/+12/+21, mid-run 1-10 / 1-16 / 1-28.
-// - G1 race sparks roll 3/6/9.
-// - Scenario sparks roll 10/20/30 for two stats.
-const BLUE_INITIAL_STATS = [5, 12, 21];
-const BLUE_MID_RUN_STATS = [5.5, 8.5, 14.5];
-const RACE_MID_RUN_STATS = 6;
-const SCENARIO_MID_RUN_STATS = 40;
-
-const BLUE_STAT_BY_KEY: Record<number, StatKey> = {
-    1: "speed",
-    2: "stamina",
-    3: "power",
-    4: "guts",
-    5: "wit",
-};
-
 const BLUE_MULTIPLIER_KEY_BY_STAT: Record<StatKey, string> = {
     speed: "1",
     stamina: "2",
@@ -577,71 +558,6 @@ const BLUE_MULTIPLIER_KEY_BY_STAT: Record<StatKey, string> = {
     guts: "4",
     wit: "5",
 };
-
-// G1 race factor stats from GameTora's G1 race spark list.
-const RACE_STAT_BY_KEY: Record<number, StatKey[]> = {
-    10001: ["power"], // February Stakes
-    10002: ["speed"], // Takamatsunomiya Kinen
-    10003: ["guts"], // Osaka Hai
-    10004: ["guts"], // Oka Sho
-    10005: ["power"], // Satsuki Sho
-    10006: ["stamina"], // Tenno Sho (Spring)
-    10007: ["speed", "power"], // NHK Mile Cup
-    10008: ["speed", "power"], // Victoria Mile
-    10009: ["stamina"], // Japanese Oaks
-    10010: ["guts"], // Tokyo Yushun (Japanese Derby)
-    10011: ["speed"], // Yasuda Kinen
-    10012: ["guts"], // Takarazuka Kinen
-    10013: ["speed"], // Sprinters Stakes
-    10014: ["wit"], // Shuka Sho
-    10015: ["stamina"], // Kikuka Sho
-    10016: ["speed"], // Tenno Sho (Autumn)
-    10017: ["stamina"], // Queen Elizabeth II Cup
-    10018: ["speed"], // Mile Championship
-    10019: ["stamina"], // Japan Cup
-    10020: ["power"], // Champions Cup
-    10021: ["speed", "power"], // Hanshin Juvenile Fillies
-    10022: ["speed", "guts"], // Asahi Hai Futurity Stakes
-    10023: ["guts"], // Arima Kinen
-    10024: ["speed", "stamina"], // Hopeful Stakes
-    10025: ["power"], // Teio Sho
-    10026: ["power"], // Japan Dirt Derby
-    10027: ["speed", "guts"], // JBC Ladies' Classic
-    10028: ["power", "guts"], // JBC Sprint
-    10029: ["stamina", "guts"], // JBC Classic
-    10030: ["power"], // Tokyo Daishoten
-    10031: ["wit"], // M.C. Nambu Hai
-    10032: ["speed"], // Kashiwa Kinen
-    10033: ["power"], // Zen-Nippon Junior Yushun
-    10034: ["wit"], // Kawasaki Kinen
-};
-
-// Scenario factor stat pairs from the same GameTora data.
-const SCENARIO_STAT_BY_KEY: Record<number, StatKey[]> = {
-    30001: ["speed", "stamina"], // URA Finale
-    30002: ["power", "wit"], // Unity Cup
-    30003: ["stamina", "guts"], // TS Climax / Trackblazer
-    30004: ["speed", "guts"], // Our Grand Concert
-    30005: ["speed", "power"], // Grand Masters
-};
-
-const starIndex = (level: number): number =>
-    Math.min(3, Math.max(1, Math.trunc(level))) - 1;
-
-const createStatGains = (): StatGainBreakdown => ({
-    speed: 0,
-    stamina: 0,
-    power: 0,
-    guts: 0,
-    wit: 0,
-});
-
-const createStatSources = (): StatSourceBreakdownMap => Object.fromEntries(
-    STAT_KEYS.map(stat => [
-        stat,
-        { blueInitial: 0, blueMid: 0, race: 0, scenario: 0 },
-    ]),
-) as StatSourceBreakdownMap;
 
 const getComboScore = (
     first: VeteranAptitudeData,
@@ -653,22 +569,16 @@ const getComboScore = (
     customConfig: CustomScoringConfig,
     weights: BestComboScoreWeights,
 ): BestComboScoreBreakdown => {
-    const statGains = createStatGains();
-    const statSources = createStatSources();
-
-    const addStat = (stat: StatKey, source: StatGainSource, amount: number) => {
-        if (!Number.isFinite(amount) || amount === 0) return;
-        statGains[stat] += amount;
-        statSources[stat][source] += amount;
-    };
-
+    const statBreakdown = createEmptyExpectedStats();
     const namedSparks = new Map<string, { nonePerInheritance: number; maxValue: number }>();
 
-    const addFactors = (
+    const addNamedFactors = (
         factors: FactorItem[],
         tree: Record<AptitudeSourceSlot, number>,
     ) => {
         for (const factor of factors) {
+            if (factor.category !== 3 && factor.category !== 5) continue;
+
             const perInheritance = calculateSparkChance(
                 factor.category,
                 factor.factorId,
@@ -676,45 +586,6 @@ const getComboScore = (
                 tree[factor.sourceSlot],
             );
             if (perInheritance === null) continue;
-
-            const runChance = 1 - (1 - perInheritance / 100) ** 2;
-
-            if (factor.category === 1) {
-                const aptitudeKey = Math.floor(factor.factorId / 100);
-                const stat = BLUE_STAT_BY_KEY[aptitudeKey];
-                if (stat) {
-                    const index = starIndex(factor.level);
-                    addStat(stat, "blueInitial", BLUE_INITIAL_STATS[index] ?? 0);
-                    addStat(stat, "blueMid", runChance * (BLUE_MID_RUN_STATS[index] ?? 0));
-                }
-                continue;
-            }
-
-            if (factor.category === 4) {
-                const factorKey = Math.floor(factor.factorId / 100);
-                if (String(factor.factorId).startsWith("3")) {
-                    const mappedStats = SCENARIO_STAT_BY_KEY[factorKey];
-                    const stats = mappedStats ?? STAT_KEYS;
-                    const perStat = mappedStats
-                        ? SCENARIO_MID_RUN_STATS / mappedStats.length
-                        : SCENARIO_MID_RUN_STATS / STAT_KEYS.length;
-                    for (const stat of stats) {
-                        addStat(stat, "scenario", runChance * perStat);
-                    }
-                } else {
-                    const mappedStats = RACE_STAT_BY_KEY[factorKey];
-                    const stats = mappedStats ?? STAT_KEYS;
-                    const perStat = mappedStats
-                        ? RACE_MID_RUN_STATS
-                        : RACE_MID_RUN_STATS / STAT_KEYS.length;
-                    for (const stat of stats) {
-                        addStat(stat, "race", runChance * perStat);
-                    }
-                }
-                continue;
-            }
-
-            if (factor.category !== 3 && factor.category !== 5) continue;
 
             const value = getSparkScoreValue(factor, customConfig);
             if (value <= 0) continue;
@@ -730,8 +601,10 @@ const getComboScore = (
         }
     };
 
-    addFactors(first.allFactors, firstTree);
-    addFactors(second.allFactors, secondTree);
+    addExpectedStatsForFactors(statBreakdown, first.allFactors, firstTree);
+    addExpectedStatsForFactors(statBreakdown, second.allFactors, secondTree);
+    addNamedFactors(first.allFactors, firstTree);
+    addNamedFactors(second.allFactors, secondTree);
 
     let sparkScore = 0;
     for (const group of namedSparks.values()) {
@@ -745,7 +618,7 @@ const getComboScore = (
     const sparks = sparkScore * weights.spark;
     const statScore = STAT_KEYS.reduce((total, stat) => {
         const multiplier = customConfig.blueMultipliers[BLUE_MULTIPLIER_KEY_BY_STAT[stat]] ?? 1;
-        return total + statGains[stat] * multiplier;
+        return total + statBreakdown.statGains[stat] * multiplier;
     }, 0);
     const stats = statScore * weights.stat;
     const otherStylePenalty = getOffStylePinkPenalty(
@@ -759,8 +632,7 @@ const getComboScore = (
         stats,
         otherStylePenalty,
         total: sTargets + sparks + stats - otherStylePenalty,
-        statGains,
-        statSources,
+        ...statBreakdown,
     };
 };
 
@@ -1273,8 +1145,7 @@ export const evaluateBestCombos = (
                             stats: 0,
                             otherStylePenalty: gpScore.otherStylePenalty,
                             total: gpScore.score + gpAptitudeScore,
-                            statGains: createStatGains(),
-                            statSources: createStatSources(),
+                            ...createEmptyExpectedStats(),
                         };
                     })()
                     : mode === "loopa"
@@ -1296,8 +1167,7 @@ export const evaluateBestCombos = (
                                 stats: 0,
                                 otherStylePenalty: 0,
                                 total: loopa.score,
-                                statGains: createStatGains(),
-                                statSources: createStatSources(),
+                                ...createEmptyExpectedStats(),
                             };
                         })()
                         : getComboScore(
@@ -1316,8 +1186,7 @@ export const evaluateBestCombos = (
                     stats: 0,
                     otherStylePenalty: 0,
                     total: 0,
-                    statGains: createStatGains(),
-                    statSources: createStatSources(),
+                    ...createEmptyExpectedStats(),
                 };
 
             results.push({
